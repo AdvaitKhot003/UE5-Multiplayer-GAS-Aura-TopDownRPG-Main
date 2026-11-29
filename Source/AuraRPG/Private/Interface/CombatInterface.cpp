@@ -11,3 +11,13 @@ FVector ICombatInterface::GetCombatWeaponSocketLocation() const
 {
 	return FVector::ZeroVector;
 }
+
+void ICombatInterface::SetMotionWarpTarget(const FVector& TargetLocation)
+{
+	
+}
+
+void ICombatInterface::ClearMotionWarpTarget()
+{
+	
+}

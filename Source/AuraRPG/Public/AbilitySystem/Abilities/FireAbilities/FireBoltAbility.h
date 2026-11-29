@@ -15,9 +15,16 @@ protected:
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 	
+	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
+	
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|FireBolt")
 	TObjectPtr<UAnimMontage> FireboltMontage;
+	
+	bool bHasTargetData = false;
+	bool bEventReceived = false;
+	FVector ProjectileTargetLocation = FVector::ZeroVector;
 	
 	UFUNCTION()
 	void OnFireBoltMontageTaskFinished();
@@ -30,4 +37,6 @@ private:
 	
 	UFUNCTION()
 	void OnTargetDataReceived(const FGameplayAbilityTargetDataHandle& TargetData);
+	
+	void TrySpawnProjectile();
 };

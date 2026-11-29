@@ -3,6 +3,7 @@
 #include "Character/AuraCharacterBase.h"
 #include "Components/CapsuleComponent.h"
 #include "AbilitySystemComponent.h"
+#include "MotionWarpingComponent.h"
 
 AAuraCharacterBase::AAuraCharacterBase()
 {
@@ -20,12 +21,26 @@ AAuraCharacterBase::AAuraCharacterBase()
 	WeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>("SkeletalMeshComp");
 	WeaponMesh->SetupAttachment(GetMesh(), FName("WeaponHandSocket"));
 	WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	
+	MotionWarpingComponent = CreateDefaultSubobject<UMotionWarpingComponent>("MotionWarpingComp");
 }
 
 FVector AAuraCharacterBase::GetCombatWeaponSocketLocation() const
 {
 	if (!WeaponMesh) return FVector::ZeroVector;
 	return WeaponMesh->GetSocketLocation(WeaponTipSocketName);
+}
+
+void AAuraCharacterBase::SetMotionWarpTarget(const FVector& TargetLocation)
+{
+	if (!MotionWarpingComponent) return;
+	MotionWarpingComponent->AddOrUpdateWarpTargetFromLocation(WarpTargetName, TargetLocation);
+}
+
+void AAuraCharacterBase::ClearMotionWarpTarget()
+{
+	if (!MotionWarpingComponent) return;
+	MotionWarpingComponent->RemoveWarpTarget(WarpTargetName);
 }
 
 void AAuraCharacterBase::InitAbilityCharacterInfo()

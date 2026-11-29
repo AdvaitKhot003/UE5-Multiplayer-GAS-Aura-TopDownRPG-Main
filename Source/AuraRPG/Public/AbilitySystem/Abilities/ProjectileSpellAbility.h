@@ -17,5 +17,5 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Projectile")
 	TSubclassOf<AProjectileActorBase> ProjectileActorClass;
 	
-	void SpawnProjectile();
+	void SpawnProjectile(const FVector& ProjectileTargetLocation) const;
 };

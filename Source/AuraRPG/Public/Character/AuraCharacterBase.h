@@ -13,6 +13,7 @@ class UAbilitySystemComponent;
 class UAttributeSet;
 class UGameplayEffect;
 class UAuraGameplayAbility;
+class UMotionWarpingComponent;
 
 UCLASS(Abstract)
 class AURARPG_API AAuraCharacterBase : public ACharacter, public IAbilitySystemInterface, public ICombatInterface
@@ -29,6 +30,8 @@ public:
 	
 #pragma region Combat Interface
 	virtual FVector GetCombatWeaponSocketLocation() const override;
+	virtual void SetMotionWarpTarget(const FVector& TargetLocation) override;
+	virtual void ClearMotionWarpTarget() override;
 #pragma endregion
 	
 protected:
@@ -63,4 +66,10 @@ protected:
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Combat")
 	FName WeaponTipSocketName;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|MotionWarping")
+	FName WarpTargetName = FName("FacingTarget");
+	
+	UPROPERTY(VisibleAnywhere, Category = "Aura|MotionWarping")
+	TObjectPtr<UMotionWarpingComponent> MotionWarpingComponent;
 };

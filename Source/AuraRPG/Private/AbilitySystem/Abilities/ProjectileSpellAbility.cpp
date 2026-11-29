@@ -5,7 +5,7 @@
 #include "Interface/CombatInterface.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 
-void UProjectileSpellAbility::SpawnProjectile()
+void UProjectileSpellAbility::SpawnProjectile(const FVector& ProjectileTargetLocation) const
 {
 	check(ProjectileActorClass);
 	
@@ -14,10 +14,14 @@ void UProjectileSpellAbility::SpawnProjectile()
 	
 	const ICombatInterface* CombatInterface = Cast<ICombatInterface>(GetAvatarActorFromActorInfo());
 	if (!CombatInterface) return;
+	
 	const FVector SocketLocation = CombatInterface->GetCombatWeaponSocketLocation();
+	FRotator Direction = (ProjectileTargetLocation - SocketLocation).Rotation();
+	Direction.Pitch = 0.f;
 	
 	FTransform SpawnTransform;
 	SpawnTransform.SetLocation(SocketLocation);
+	SpawnTransform.SetRotation(Direction.Quaternion());
 	
 	AProjectileActorBase* Projectile = GetWorld()->SpawnActorDeferred<AProjectileActorBase>(ProjectileActorClass,
 		SpawnTransform, GetOwningActorFromActorInfo(), Cast<APawn>(GetAvatarActorFromActorInfo()),

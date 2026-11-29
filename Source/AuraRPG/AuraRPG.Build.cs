@@ -20,7 +20,8 @@ public class AuraRPG : ModuleRules
 			"GameplayAbilities",
 			"GameplayTasks",
 			"SlateCore",
-			"NavigationSystem"
+			"NavigationSystem",
+			"MotionWarping"
 		]);
 		
 		PrivateDependencyModuleNames.AddRange([]);

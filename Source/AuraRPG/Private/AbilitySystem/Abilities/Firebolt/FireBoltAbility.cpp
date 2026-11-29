@@ -4,8 +4,7 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "AbilitySystem/AbilityTask/AbilityTask_TargetDataUnderMouse.h"
-#include "DrawDebugHelpers.h"
-#include "Engine/Engine.h"
+#include "Interface/CombatInterface.h"
 #include "GameplayTags/AuraGameplayTags.h"
 
 void UFireBoltAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -14,6 +13,10 @@ void UFireBoltAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle, 
 	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 	
 	check(FireboltMontage);
+	
+	bEventReceived = false;
+	bHasTargetData = false;
+	ProjectileTargetLocation = FVector::ZeroVector;
 	
 	UAbilityTask_TargetDataUnderMouse* TargetDataUnderMouseTask =
 		UAbilityTask_TargetDataUnderMouse::CreateTargetDataUnderMouse(this);
@@ -37,6 +40,16 @@ void UFireBoltAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle, 
 	FireboltMontageTask->ReadyForActivation();
 }
 
+void UFireBoltAbility::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
+{
+	if (ICombatInterface* CombatInterface = Cast<ICombatInterface>(GetAvatarActorFromActorInfo()))
+	{
+		CombatInterface->ClearMotionWarpTarget();
+	}
+	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+}
+
 void UFireBoltAbility::OnFireBoltMontageTaskFinished()
 {
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
@@ -47,44 +60,35 @@ void UFireBoltAbility::OnFireBoltMontageTaskCancelled()
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
 }
 
+void UFireBoltAbility::TrySpawnProjectile()
+{
+	if (!bEventReceived || !bHasTargetData) return;
+	
+	bEventReceived = false;
+	bHasTargetData = false;
+	
+	SpawnProjectile(ProjectileTargetLocation);
+}
+
 void UFireBoltAbility::OnFireBoltEventReceived(FGameplayEventData Payload)
 {
-	SpawnProjectile();
+	bEventReceived = true;
+	TrySpawnProjectile();
 }
 
 void UFireBoltAbility::OnTargetDataReceived(const FGameplayAbilityTargetDataHandle& TargetData)
 {
 	const FGameplayAbilityTargetData* Data = TargetData.Get(0);
 	const FHitResult* HitResult = Data ? Data->GetHitResult() : nullptr;
-	if (!HitResult)
+	if (!HitResult || !HitResult->IsValidBlockingHit()) return;
+	
+	ProjectileTargetLocation = HitResult->ImpactPoint;
+	
+	if (ICombatInterface* CombatInterface = Cast<ICombatInterface>(GetAvatarActorFromActorInfo()))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[FireBolt] OnTargetDataReceived: no hit result in target data"));
-		return;
+		CombatInterface->SetMotionWarpTarget(ProjectileTargetLocation);
 	}
 	
-	// Server = red, client = green. On a listen server / standalone you'll only see red.
-	const bool bIsServer = HasAuthority(&CurrentActivationInfo);
-	const FColor DebugColor = bIsServer ? FColor::Red : FColor::Green;
-	const TCHAR* NetRole = bIsServer ? TEXT("Server") : TEXT("Client");
-	const AActor* HitActor = HitResult->GetActor();
-	
-	UE_LOG(LogTemp, Log, TEXT("[FireBolt][%s] Target: %s | Location: %s | Blocking: %d"),
-		NetRole,
-		HitActor ? *HitActor->GetName() : TEXT("None"),
-		*HitResult->ImpactPoint.ToString(),
-		HitResult->bBlockingHit);
-	
-	if (const UWorld* World = GetWorld())
-	{
-		DrawDebugSphere(World, HitResult->ImpactPoint, 20.f, 12, DebugColor, false, 3.f);
-	}
-	
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 3.f, DebugColor,
-			FString::Printf(TEXT("[FireBolt][%s] %s @ %s"),
-				NetRole,
-				HitActor ? *HitActor->GetName() : TEXT("None"),
-				*HitResult->ImpactPoint.ToString()));
-	}
+	bHasTargetData = true;
+	TrySpawnProjectile();
 }
