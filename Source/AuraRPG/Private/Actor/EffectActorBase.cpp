@@ -6,6 +6,7 @@
 #include "Components/CapsuleComponent.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "AuraRPG/AuraRPG.h"
 
 AEffectActorBase::AEffectActorBase()
 {
@@ -75,9 +76,9 @@ void AEffectActorBase::ConfigureEffectCollision()
 	
 	EffectCollision->SetupAttachment(EffectRoot);
 	
-	EffectCollision->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	EffectCollision->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
 	EffectCollision->SetGenerateOverlapEvents(true);
+	EffectCollision->SetCollisionResponseToChannel(ECC_Projectile, ECR_Ignore);
 	
 	EffectCollision->OnComponentBeginOverlap.AddDynamic(this, &AEffectActorBase::OnBeginOverlap);
 	EffectCollision->OnComponentEndOverlap.AddDynamic(this, &AEffectActorBase::OnEndOverlap);

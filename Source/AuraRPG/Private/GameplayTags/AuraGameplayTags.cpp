@@ -6,6 +6,7 @@ namespace AuraGameplayTags
 {
 	/** Input Tags */
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Move, "Input.Move", "None");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_ShiftKey, "Input.ShiftKey", "None");
 	
 	/** Ability Input Tags */
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_RMB, "Input.RMB", "None");

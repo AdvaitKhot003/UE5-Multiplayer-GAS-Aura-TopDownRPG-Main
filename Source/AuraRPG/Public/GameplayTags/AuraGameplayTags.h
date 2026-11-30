@@ -8,6 +8,7 @@ namespace AuraGameplayTags
 {
 	/** Native Input Tags */
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Move);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_ShiftKey);
 	
 	/** Ability Input Tags */
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_RMB);

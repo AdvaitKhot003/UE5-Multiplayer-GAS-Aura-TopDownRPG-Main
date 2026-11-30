@@ -38,6 +38,9 @@ private:
 	
 	void Move(const FInputActionValue& InputActionValue);
 	
+	void ShiftKeyPressed();
+	void ShiftKeyReleased();
+	
 	void AbilityInputPressed(FGameplayTag InInputTag);
 	void AbilityInputHeld(FGameplayTag InInputTag);
 	void AbilityInputReleased(FGameplayTag InInputTag);
@@ -64,6 +67,9 @@ private:
 	
 	UPROPERTY(Transient)
 	bool bTargeting = false;
+	
+	UPROPERTY(Transient)
+	bool bShiftKeyDown = false;
 	
 	UPROPERTY(Transient)
 	float PressTime = 0.f;

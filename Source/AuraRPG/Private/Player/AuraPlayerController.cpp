@@ -85,6 +85,12 @@ void AAuraPlayerController::SetupInputComponent()
 	AuraEnhancedInputComponent->BindNativeInputAction(AuraInputDataAsset,
 		AuraGameplayTags::Input_Move, ETriggerEvent::Triggered, this, &AAuraPlayerController::Move);
 	
+	AuraEnhancedInputComponent->BindNativeInputAction(AuraInputDataAsset,
+		AuraGameplayTags::Input_ShiftKey, ETriggerEvent::Started, this, &ThisClass::ShiftKeyPressed);
+	
+	AuraEnhancedInputComponent->BindNativeInputAction(AuraInputDataAsset,
+		AuraGameplayTags::Input_ShiftKey, ETriggerEvent::Completed, this, &ThisClass::ShiftKeyReleased);
+	
 	AuraEnhancedInputComponent->BindAbilityInputAction(AuraInputDataAsset, this,
 		&ThisClass::AbilityInputPressed, &ThisClass::AbilityInputHeld, &ThisClass::AbilityInputReleased);
 }
@@ -111,11 +117,21 @@ void AAuraPlayerController::Move(const FInputActionValue& InputActionValue)
 	}
 }
 
+void AAuraPlayerController::ShiftKeyPressed()
+{
+	bShiftKeyDown = true;
+}
+
+void AAuraPlayerController::ShiftKeyReleased()
+{
+	bShiftKeyDown = false;
+}
+
 void AAuraPlayerController::AbilityInputPressed(FGameplayTag InInputTag)
 {
 	if (InInputTag.MatchesTagExact(AuraGameplayTags::Input_LMB))
 	{
-		bTargeting = ThisHitResultActor != nullptr;
+		bTargeting = ThisHitResultActor != nullptr || bShiftKeyDown;
 		bAutoRunning = false;
 	}
 }
