@@ -29,6 +29,21 @@ void AAuraEnemyCharacter::InitAbilityCharacterInfo()
 {
 	if (!AbilitySystemComponent) return;
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
+	InitDefaultAttributes(AbilitySystemComponent);
+}
+
+void AAuraEnemyCharacter::InitDefaultAttributes(UAbilitySystemComponent* SourceASC)
+{
+	if (!SourceASC) return;
+	
+	check(DefaultPrimaryAttributes);
+	ApplyEffectSpecToSelf(SourceASC, DefaultPrimaryAttributes);
+	
+	check(DefaultSecondaryAttributes);
+	ApplyEffectSpecToSelf(SourceASC, DefaultSecondaryAttributes);
+	
+	check(DefaultVitalAttributes);
+	ApplyEffectSpecToSelf(SourceASC, DefaultVitalAttributes);
 }
 
 UAbilitySystemComponent* AAuraEnemyCharacter::GetAbilitySystemComponent() const

@@ -3,11 +3,11 @@
 #include "AbilitySystem/Abilities/ProjectileSpellAbility.h"
 #include "Actor/ProjectileActorBase.h"
 #include "Interface/CombatInterface.h"
-#include "Abilities/Tasks/AbilityTask_WaitDelay.h"
+#include "AbilitySystemComponent.h"
 
 void UProjectileSpellAbility::SpawnProjectile(const FVector& ProjectileTargetLocation) const
 {
-	check(ProjectileActorClass);
+	if (!ensure(ProjectileActorClass)) return;
 	
 	const bool bIsServer = HasAuthority(&CurrentActivationInfo);
 	if (!bIsServer && !IsLocallyControlled()) return; // only the server and the local client spawn
@@ -35,6 +35,24 @@ void UProjectileSpellAbility::SpawnProjectile(const FVector& ProjectileTargetLoc
 		Projectile->SetReplicates(false);
 		Projectile->SetReplicateMovement(false);
 	}
+	else
+	{
+		Projectile->DamageEffectSpecHandle = MakeDamageEffectSpecHandle(Projectile);
+	}
 	
 	Projectile->FinishSpawning(SpawnTransform);
+}
+
+FGameplayEffectSpecHandle UProjectileSpellAbility::MakeDamageEffectSpecHandle(const UObject* SourceObject) const
+{
+	if (!ensure(DamageEffectClass)) return FGameplayEffectSpecHandle();
+	
+	const UAbilitySystemComponent* SourceASC = GetAbilitySystemComponentFromActorInfo();
+	if (!SourceASC) return FGameplayEffectSpecHandle();
+	
+	FGameplayEffectContextHandle EffectContextHandle = SourceASC->MakeEffectContext();
+	EffectContextHandle.SetAbility(this);
+	EffectContextHandle.AddSourceObject(SourceObject);
+	
+	return SourceASC->MakeOutgoingSpec(DamageEffectClass, GetAbilityLevel(), EffectContextHandle);
 }

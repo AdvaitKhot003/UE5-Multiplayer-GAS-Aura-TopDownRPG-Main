@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayEffectTypes.h"
 #include "GameFramework/Actor.h"
 #include "ProjectileActorBase.generated.h"
 
@@ -45,6 +46,8 @@ public:
 	UPROPERTY(Transient)
 	bool bIsClient = false;
 	
+	FGameplayEffectSpecHandle DamageEffectSpecHandle;
+	
 protected:
 	virtual void BeginPlay() override;
 	
@@ -56,9 +59,6 @@ private:
 	UFUNCTION()
 	void OnSphereHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent,
 		FVector NormalImpulse, const FHitResult& Hit);
-	
-	UFUNCTION()
-	void OnRep_ImpactData();
 	
 	void HandleImpact(const FVector& ImpactLocation);
 	void PlayImpactEffects(const FVector& Location);
@@ -87,6 +87,12 @@ private:
 	
 	UPROPERTY(ReplicatedUsing = OnRep_ImpactData)
 	FProjectileImpactData ImpactData;
+	
+	UFUNCTION()
+	void OnRep_ImpactData();
+	
+	bool IsValidTarget(AActor* OtherActor) const;
+	void ApplyDamageEffect(AActor* TargetActor) const;
 	
 	bool bImpactEffectsPlayed = false;
 };

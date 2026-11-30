@@ -7,6 +7,7 @@
 #include "ProjectileSpellAbility.generated.h"
 
 class AProjectileActorBase;
+class UGameplayEffect;
 
 UCLASS()
 class AURARPG_API UProjectileSpellAbility : public UAuraGameplayAbility
@@ -17,5 +18,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Projectile")
 	TSubclassOf<AProjectileActorBase> ProjectileActorClass;
 	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Damage")
+	TSubclassOf<UGameplayEffect> DamageEffectClass;
+	
 	void SpawnProjectile(const FVector& ProjectileTargetLocation) const;
+	
+	FGameplayEffectSpecHandle MakeDamageEffectSpecHandle(const UObject* SourceObject) const;
 };

@@ -8,6 +8,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "AuraRPG/AuraRPG.h"
+#include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystemComponent.h"
 
 AProjectileActorBase::AProjectileActorBase()
 {
@@ -58,10 +60,8 @@ bool AProjectileActorBase::IsNetRelevantFor(
 {
 	// Walks the full Owner chain (Projectile -> PlayerState/Pawn -> PlayerController)
 	// before Super::IsNetRelevantFor returns true for owned actors.
-	if (RealViewer && IsOwnedBy(RealViewer))
-	{
-		return false;
-	}
+	if (RealViewer && IsOwnedBy(RealViewer)) return false;
+	
 	return Super::IsNetRelevantFor(RealViewer, ViewTarget, SrcLocation);
 }
 
@@ -69,8 +69,9 @@ void AProjectileActorBase::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	// Only authoritative instances (server copy + local bIsClient copy) manage their own lifespan.
-	// Remote proxies stay alive until the server destroys them.
+	// A point-blank overlap during FinishSpawning may have already triggered HandleImpact.
+	if (ImpactData.bHit) return;
+	
 	if (HasAuthority())
 	{
 		SetLifeSpan(LifeSpan);
@@ -89,7 +90,8 @@ void AProjectileActorBase::BeginPlay()
 			NAME_None,
 			FVector::ZeroVector,
 			EAttachLocation::KeepRelativeOffset,
-			true); // bStopWhenAttachedToDestroyed
+			true
+		);
 	}
 }
 
@@ -104,22 +106,48 @@ void AProjectileActorBase::Destroyed()
 	Super::Destroyed();
 }
 
+bool AProjectileActorBase::IsValidTarget(AActor* OtherActor) const
+{
+	if (!OtherActor || OtherActor == GetInstigator()) return false;
+	
+	// Filter out non-combat actors (trigger volumes, destructible props without an ASC, etc.)
+	// Note: GetAbilitySystemComponent works on both Server and Clients for replicated Actors/PlayerStates.
+	const UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor);
+	if (!TargetASC) return false;
+	
+	// Add your team / friendly-fire check here when factions or GameplayTags are set up, e.g.:
+	// if (UAuraAbilitySystemLibrary::IsNotFriend(GetInstigator(), OtherActor)) return false;
+	
+	return true;
+}
+
 void AProjectileActorBase::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	if (!HasAuthority() || ImpactData.bHit || !OtherActor || OtherActor == GetInstigator()) return;
+	if (!HasAuthority() || ImpactData.bHit) return;
 	
-	// TODO: Validate target (e.g., team/friendly-fire check, ASC presence) before applying GE and impacting.
-	if (!bIsClient)
+	// Runs on BOTH Server and local predicted client (bIsClient) so cosmetic projectiles
+	// pass through triggers, allies, and non-ASC objects identically to the server.
+	if (!IsValidTarget(OtherActor)) return;
+	
+	if (HasAuthority() && !bIsClient)
 	{
-		// Apply the GameplayEffectSpec to the target ASC
+		ApplyDamageEffect(OtherActor);
 	}
 	
-	const FVector HitLocation = (bFromSweep && !SweepResult.ImpactPoint.IsZero())
-		? FVector(SweepResult.ImpactPoint)
-		: GetActorLocation();
-
+	const FVector HitLocation =
+		bFromSweep && !SweepResult.ImpactPoint.IsZero() ? FVector(SweepResult.ImpactPoint) : GetActorLocation();
 	HandleImpact(HitLocation);
+}
+
+void AProjectileActorBase::ApplyDamageEffect(AActor* TargetActor) const
+{
+	if (!DamageEffectSpecHandle.IsValid()) return;
+	
+	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
+	if (!TargetASC) return;
+	
+	TargetASC->ApplyGameplayEffectSpecToSelf(*DamageEffectSpecHandle.Data.Get());
 }
 
 void AProjectileActorBase::OnSphereHit(UPrimitiveComponent* HitComponent, AActor* OtherActor,
@@ -151,7 +179,7 @@ void AProjectileActorBase::HandleImpact(const FVector& ImpactLocation)
 	ProjectileMovement->StopMovementImmediately();
 	SetActorHiddenInGame(true);
 	ForceNetUpdate();
-	SetLifeSpan(0.2f);
+	SetLifeSpan(0.5f);
 }
 
 void AProjectileActorBase::OnRep_ImpactData()

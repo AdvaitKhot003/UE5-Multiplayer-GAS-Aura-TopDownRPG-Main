@@ -33,6 +33,7 @@ public:
 	
 protected:
 	virtual void InitAbilityCharacterInfo() override;
+	virtual void InitDefaultAttributes(UAbilitySystemComponent* SourceASC) override;
 	
 private:
 	UPROPERTY(EditAnywhere, Category = "Aura|AbilitySystem")
