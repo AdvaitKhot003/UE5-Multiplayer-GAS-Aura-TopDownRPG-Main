@@ -4,8 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "AuraCharacterBase.h"
+#include "GameplayTagContainer.h"
 #include "Interface/EnemyInterface.h"
 #include "AuraEnemyCharacter.generated.h"
+
+class UWidgetComponent;
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnAttributeValueChangeDelegate, const FGameplayTag&, float);
 
 UCLASS()
 class AURARPG_API AAuraEnemyCharacter : public AAuraCharacterBase, public IEnemyInterface
@@ -16,6 +21,11 @@ public:
 	AAuraEnemyCharacter();
 	
 	virtual void BeginPlay() override;
+	
+	void BroadcastInitialValues() const;
+	void BindCallbackToDependencies() const;
+	
+	FOnAttributeValueChangeDelegate OnAttributeValueChangeDelegate;
 	
 #pragma region Enemy Interface
 	virtual void HighlightEnemy() override;
@@ -38,4 +48,7 @@ protected:
 private:
 	UPROPERTY(EditAnywhere, Category = "Aura|AbilitySystem")
 	int32 EnemyLevel = 1;
+	
+	UPROPERTY(VisibleAnywhere, Category = "Aura|UserWidget")
+	TObjectPtr<UWidgetComponent> HealthBarWidget;
 };
