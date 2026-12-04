@@ -18,6 +18,11 @@ namespace AuraGameplayTags
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_3Key);
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_4Key);
 	
+	/** Character Class Tags */
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Character_Class_Warrior);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Character_Class_Ranger);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Character_Class_Elementalist);
+	
 	/** Primary Attribute Tags */
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Primary_Strength);
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Primary_Intelligence);

@@ -16,6 +16,11 @@ namespace AuraGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_3Key, "Input.3Key", "None");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_4Key, "Input.4Key", "None");
 	
+	/** Character Class Tags */
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Character_Class_Warrior, "Character.Class.Warrior", "None");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Character_Class_Ranger, "Character.Class.Ranger", "None");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Character_Class_Elementalist, "Character.Class.Elementalist", "None");
+	
 	/** Primary Attribute Tags */
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Primary_Strength, "Attribute.Primary.Strength", "None");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Primary_Intelligence, "Attribute.Primary.Intelligence", "None");
