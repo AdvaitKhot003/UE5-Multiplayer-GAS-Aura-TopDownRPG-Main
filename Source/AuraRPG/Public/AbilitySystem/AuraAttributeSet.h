@@ -157,4 +157,10 @@ public:
 	UFUNCTION()
 	void OnRep_Mana(const FGameplayAttributeData& OldMana) const;
 #pragma endregion
+	
+#pragma region Meta Attributes
+	UPROPERTY(BlueprintReadOnly, Category = "Aura|Attributes|Meta")
+	FGameplayAttributeData IncomingDamage;
+	ATTRIBUTE_ACCESSORS_BASIC(UAuraAttributeSet, IncomingDamage);
+#pragma endregion
 };

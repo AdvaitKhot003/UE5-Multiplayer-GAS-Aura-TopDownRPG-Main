@@ -43,6 +43,13 @@ namespace AuraGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Vital_Health, "Attribute.Vital.Health", "None");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Vital_Mana, "Attribute.Vital.Mana", "None");
 	
+	/** Meta Attribute Tags */
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Meta_IncomingDamage, "Attribute.Meta.IncomingDamage", "None");
+	
+	/** Damage Tags */
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Fire, "Damage.Fire", "None");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Lightning, "Damage.Lightning", "None");
+	
 	/** Event Tags */
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Ability_FireBolt, "Event.Ability.FireBolt", "None");
 	

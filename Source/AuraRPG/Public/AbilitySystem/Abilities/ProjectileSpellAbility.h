@@ -21,6 +21,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Damage")
 	TSubclassOf<UGameplayEffect> DamageEffectClass;
 	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Damage")
+	FScalableFloat Damage = 25.f;
+	
 	void SpawnProjectile(const FVector& ProjectileTargetLocation) const;
 	
 	FGameplayEffectSpecHandle MakeDamageEffectSpecHandle(const UObject* SourceObject) const;

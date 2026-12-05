@@ -45,6 +45,13 @@ namespace AuraGameplayTags
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Vital_Health);
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Vital_Mana);
 	
+	/** Meta Attribute Tags */
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Meta_IncomingDamage);
+	
+	/** Damage Tags */
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Fire);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Lightning);
+	
 	/** Event Tags */
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Ability_FireBolt);
 	

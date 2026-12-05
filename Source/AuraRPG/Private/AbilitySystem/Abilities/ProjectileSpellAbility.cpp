@@ -4,6 +4,7 @@
 #include "Actor/ProjectileActorBase.h"
 #include "Interface/CombatInterface.h"
 #include "AbilitySystemComponent.h"
+#include "GameplayTags/AuraGameplayTags.h"
 
 void UProjectileSpellAbility::SpawnProjectile(const FVector& ProjectileTargetLocation) const
 {
@@ -54,5 +55,13 @@ FGameplayEffectSpecHandle UProjectileSpellAbility::MakeDamageEffectSpecHandle(co
 	EffectContextHandle.SetAbility(this);
 	EffectContextHandle.AddSourceObject(SourceObject);
 	
-	return SourceASC->MakeOutgoingSpec(DamageEffectClass, GetAbilityLevel(), EffectContextHandle);
+	FGameplayEffectSpecHandle SpecHandle =
+		SourceASC->MakeOutgoingSpec(DamageEffectClass, GetAbilityLevel(), EffectContextHandle);
+	if (!SpecHandle.IsValid()) return FGameplayEffectSpecHandle();
+	
+	const float ScaledDamage = Damage.GetValueAtLevel(GetAbilityLevel());
+	const FGameplayTag& DamageTag = AuraGameplayTags::Damage_Fire;
+	UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, DamageTag, ScaledDamage);
+	
+	return SpecHandle;
 }
