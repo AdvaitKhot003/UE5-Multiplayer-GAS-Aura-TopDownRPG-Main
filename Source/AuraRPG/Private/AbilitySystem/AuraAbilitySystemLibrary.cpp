@@ -5,6 +5,10 @@
 #include "Player/AuraPlayerState.h"
 #include "UI/HUD/AuraHUD.h"
 #include "UI/WidgetController/AuraWidgetController.h"
+#include "GameplayEffect.h"
+#include "AbilitySystemComponent.h"
+#include "Data/CharacterClassInfoDataAsset.h"
+#include "Game/AuraGameModeBase.h"
 
 namespace
 {
@@ -24,6 +28,21 @@ namespace
 		OutParams = FWidgetControllerParams(PlayerController, AuraPlayerState, AbilitySystemComponent, AttributeSet);
 		return AuraHUD;
 	}
+	
+	void ApplyAttributeEffect(UAbilitySystemComponent* AbilitySystemComponent,
+		const TSubclassOf<UGameplayEffect>& EffectClass, float Level, const AActor* SourceObject)
+	{
+		if (!AbilitySystemComponent || !EffectClass) return;
+		
+		FGameplayEffectContextHandle ContextHandle = AbilitySystemComponent->MakeEffectContext();
+		ContextHandle.AddSourceObject(SourceObject);
+		
+		const FGameplayEffectSpecHandle SpecHandle =
+			AbilitySystemComponent->MakeOutgoingSpec(EffectClass, Level, ContextHandle);
+		if (!SpecHandle.IsValid()) return;
+		
+		AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
+	}
 }
 
 UOverlayWidgetController* UAuraAbilitySystemLibrary::GetOverlayWidgetController(const UObject* WorldContextObject)
@@ -38,4 +57,30 @@ UAttributeMenuWidgetController* UAuraAbilitySystemLibrary::GetAttributeMenuWidge
 	FWidgetControllerParams Params;
 	AAuraHUD* AuraHUD = GetHUDAndParams(WorldContextObject, Params);
 	return AuraHUD ? AuraHUD->GetAttributeMenuWidgetController(Params) : nullptr;
+}
+
+const UCharacterClassInfoDataAsset* UAuraAbilitySystemLibrary::GetPlayerClassInfo(const UObject* WorldContextObject)
+{
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
+	return AuraGameMode ? AuraGameMode->GetPlayerClassInfo() : nullptr;
+}
+
+const UCharacterClassInfoDataAsset* UAuraAbilitySystemLibrary::GetEnemyClassInfo(const UObject* WorldContextObject)
+{
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
+	return AuraGameMode ? AuraGameMode->GetEnemyClassInfo() : nullptr;
+}
+
+void UAuraAbilitySystemLibrary::InitializeDefaultAttributes(const UCharacterClassInfoDataAsset* ClassInfoDataAsset,
+	const FGameplayTag& CharacterClassTag, float Level, UAbilitySystemComponent* AbilitySystemComponent)
+{
+	if (!ClassInfoDataAsset || !CharacterClassTag.IsValid()) return;
+	if (!AbilitySystemComponent || !AbilitySystemComponent->IsOwnerActorAuthoritative()) return;
+	
+	const AActor* AvatarActor = AbilitySystemComponent->GetAvatarActor();
+	const FCharacterClassInfo CharacterClassInfo = ClassInfoDataAsset->FindCharacterClassInfoByTag(CharacterClassTag);
+	
+	ApplyAttributeEffect(AbilitySystemComponent, CharacterClassInfo.PrimaryAttributes, Level, AvatarActor);
+	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->SecondaryAttributes, Level, AvatarActor);
+	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->VitalAttributes, Level, AvatarActor);
 }

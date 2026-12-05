@@ -6,6 +6,7 @@
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "Components/WidgetComponent.h"
 #include "UI/UserWidget/ProgressBar/ProgressBarWidget.h"
+#include "AbilitySystem/AuraAbilitySystemLibrary.h"
 
 AAuraEnemyCharacter::AAuraEnemyCharacter()
 {
@@ -46,16 +47,14 @@ void AAuraEnemyCharacter::InitAbilityCharacterInfo()
 
 void AAuraEnemyCharacter::InitDefaultAttributes(UAbilitySystemComponent* SourceASC)
 {
-	if (!SourceASC) return;
+	if (!CharacterClassTag.IsValid() || !SourceASC || !HasAuthority()) return;
 	
-	check(DefaultPrimaryAttributes);
-	ApplyEffectSpecToSelf(SourceASC, DefaultPrimaryAttributes);
+	const UCharacterClassInfoDataAsset* EnemyClassInfo =
+		UAuraAbilitySystemLibrary::GetEnemyClassInfo(this);
+	if (!EnemyClassInfo) return;
 	
-	check(DefaultSecondaryAttributes);
-	ApplyEffectSpecToSelf(SourceASC, DefaultSecondaryAttributes);
-	
-	check(DefaultVitalAttributes);
-	ApplyEffectSpecToSelf(SourceASC, DefaultVitalAttributes);
+	UAuraAbilitySystemLibrary::InitializeDefaultAttributes(
+		EnemyClassInfo, CharacterClassTag, GetCharacterLevel(), SourceASC);
 }
 
 void AAuraEnemyCharacter::BroadcastInitialValues() const

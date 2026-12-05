@@ -7,6 +7,7 @@
 #include "Player/AuraPlayerState.h"
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "UI/HUD/AuraHUD.h"
+#include "AbilitySystem/AuraAbilitySystemLibrary.h"
 
 AAuraPlayerCharacter::AAuraPlayerCharacter()
 {
@@ -90,16 +91,14 @@ void AAuraPlayerCharacter::InitAbilityCharacterInfo()
 
 void AAuraPlayerCharacter::InitDefaultAttributes(UAbilitySystemComponent* SourceASC)
 {
-	if (!SourceASC) return;
+	if (!CharacterClassTag.IsValid() || !SourceASC || !HasAuthority()) return;
 	
-	check(DefaultPrimaryAttributes);
-	ApplyEffectSpecToSelf(SourceASC, DefaultPrimaryAttributes);
+	const UCharacterClassInfoDataAsset* PlayerClassInfo =
+		UAuraAbilitySystemLibrary::GetPlayerClassInfo(this);
+	if (!PlayerClassInfo) return;
 	
-	check(DefaultSecondaryAttributes);
-	ApplyEffectSpecToSelf(SourceASC, DefaultSecondaryAttributes);
-	
-	check(DefaultVitalAttributes);
-	ApplyEffectSpecToSelf(SourceASC, DefaultVitalAttributes);
+	UAuraAbilitySystemLibrary::InitializeDefaultAttributes(
+		PlayerClassInfo, CharacterClassTag, GetCharacterLevel(), SourceASC);
 }
 
 UAbilitySystemComponent* AAuraPlayerCharacter::GetAbilitySystemComponent() const

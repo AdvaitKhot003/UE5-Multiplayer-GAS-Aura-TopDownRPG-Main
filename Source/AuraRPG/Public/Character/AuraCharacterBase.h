@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "GameplayTagContainer.h"
 #include "GameFramework/Character.h"
 #include "Interface/CombatInterface.h"
 #include "AuraCharacterBase.generated.h"
@@ -62,6 +63,9 @@ protected:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Abilities")
 	TArray<TSubclassOf<UAuraGameplayAbility>> StartupGameplayAbilities;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aura|ClassDefaults", meta = (Categories = "Character.Class"))
+	FGameplayTag CharacterClassTag;
 	
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Combat")
