@@ -22,4 +22,6 @@ public:
 	
 	virtual void SetMotionWarpTarget(const FVector& TargetLocation);
 	virtual void ClearMotionWarpTarget();
+	
+	virtual UAnimMontage* GetHitReactMontage() const;
 };

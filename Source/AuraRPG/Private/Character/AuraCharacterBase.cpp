@@ -5,6 +5,7 @@
 #include "AbilitySystemComponent.h"
 #include "MotionWarpingComponent.h"
 #include "AuraRPG/AuraRPG.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 AAuraCharacterBase::AAuraCharacterBase()
 {
@@ -42,6 +43,12 @@ void AAuraCharacterBase::ClearMotionWarpTarget()
 {
 	if (!MotionWarpingComponent) return;
 	MotionWarpingComponent->RemoveWarpTarget(WarpTargetName);
+}
+
+UAnimMontage* AAuraCharacterBase::GetHitReactMontage() const
+{
+	check(HitReactMontage);
+	return HitReactMontage;
 }
 
 void AAuraCharacterBase::InitAbilityCharacterInfo()

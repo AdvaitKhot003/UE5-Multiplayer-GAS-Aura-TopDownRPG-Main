@@ -7,6 +7,8 @@
 #include "Components/WidgetComponent.h"
 #include "UI/UserWidget/ProgressBar/ProgressBarWidget.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameplayTags/AuraGameplayTags.h"
 
 AAuraEnemyCharacter::AAuraEnemyCharacter()
 {
@@ -27,6 +29,8 @@ AAuraEnemyCharacter::AAuraEnemyCharacter()
 void AAuraEnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	
+	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
 	
 	InitAbilityCharacterInfo();
 	
@@ -68,7 +72,7 @@ void AAuraEnemyCharacter::BroadcastInitialValues() const
 	}
 }
 
-void AAuraEnemyCharacter::BindCallbackToDependencies() const
+void AAuraEnemyCharacter::BindCallbackToDependencies()
 {
 	const UAuraAttributeSet* AuraAttributeSet = Cast<UAuraAttributeSet>(GetAttributeSet());
 	UAuraAbilitySystemComponent* AuraASC = Cast<UAuraAbilitySystemComponent>(GetAbilitySystemComponent());
@@ -82,6 +86,16 @@ void AAuraEnemyCharacter::BindCallbackToDependencies() const
 				OnAttributeValueChangeDelegate.Broadcast(AttributeTag, Data.NewValue);
 		});
 	}
+	
+	AuraASC->RegisterGameplayTagEvent(
+		AuraGameplayTags::Effect_Ability_HitReact, EGameplayTagEventType::NewOrRemoved).AddUObject(
+			this, &ThisClass::EnemyHitReactTagCountChanged);
+}
+
+void AAuraEnemyCharacter::EnemyHitReactTagCountChanged(const FGameplayTag CallbackTag, int32 NewCount)
+{
+	bIsHitReacting = NewCount > 0;
+	GetCharacterMovement()->MaxWalkSpeed = bIsHitReacting ? 0.f : BaseWalkSpeed;
 }
 
 UAbilitySystemComponent* AAuraEnemyCharacter::GetAbilitySystemComponent() const

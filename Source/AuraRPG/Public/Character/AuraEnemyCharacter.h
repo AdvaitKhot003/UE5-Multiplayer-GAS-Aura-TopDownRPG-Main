@@ -23,7 +23,7 @@ public:
 	virtual void BeginPlay() override;
 	
 	void BroadcastInitialValues() const;
-	void BindCallbackToDependencies() const;
+	void BindCallbackToDependencies();
 	
 	FOnAttributeValueChangeDelegate OnAttributeValueChangeDelegate;
 	
@@ -48,6 +48,8 @@ protected:
 private:
 	UPROPERTY(EditAnywhere, Category = "Aura|AbilitySystem")
 	int32 EnemyLevel = 1;
+	
+	void EnemyHitReactTagCountChanged(const FGameplayTag CallbackTag, int32 NewCount);
 	
 	UPROPERTY(VisibleAnywhere, Category = "Aura|UserWidget")
 	TObjectPtr<UWidgetComponent> HealthBarWidget;

@@ -50,6 +50,13 @@ namespace AuraGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Fire, "Damage.Fire", "None");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Lightning, "Damage.Lightning", "None");
 	
+	/** Ability Tags */
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_FireBolt, "Ability.FireBolt", "None");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_HitReact, "Ability.HitReact", "None");
+	
+	/** Effect Tags */
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Effect_Ability_HitReact, "Effect.Ability.HitReact", "None");
+	
 	/** Event Tags */
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Ability_FireBolt, "Event.Ability.FireBolt", "None");
 	

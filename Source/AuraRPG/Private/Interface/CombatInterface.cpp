@@ -21,3 +21,8 @@ void ICombatInterface::ClearMotionWarpTarget()
 {
 	
 }
+
+UAnimMontage* ICombatInterface::GetHitReactMontage() const
+{
+	return nullptr;
+}

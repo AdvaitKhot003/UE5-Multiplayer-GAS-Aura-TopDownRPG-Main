@@ -52,6 +52,13 @@ namespace AuraGameplayTags
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Fire);
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Lightning);
 	
+	/** Ability Tags */
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_FireBolt);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_HitReact);
+	
+	/** Effect Tags */
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Effect_Ability_HitReact);
+	
 	/** Event Tags */
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Ability_FireBolt);
 	

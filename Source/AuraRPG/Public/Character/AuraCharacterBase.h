@@ -33,6 +33,7 @@ public:
 	virtual FVector GetCombatWeaponSocketLocation() const override;
 	virtual void SetMotionWarpTarget(const FVector& TargetLocation) override;
 	virtual void ClearMotionWarpTarget() override;
+	virtual UAnimMontage* GetHitReactMontage() const override;
 #pragma endregion
 	
 protected:
@@ -46,16 +47,6 @@ protected:
 	TObjectPtr<UAttributeSet> AttributeSet;
 	
 	virtual void InitAbilityCharacterInfo();
-	
-	UPROPERTY(EditDefaultsOnly, Category = "Aura|Attributes")
-	TSubclassOf<UGameplayEffect> DefaultPrimaryAttributes;
-	
-	UPROPERTY(EditDefaultsOnly, Category = "Aura|Attributes")
-	TSubclassOf<UGameplayEffect> DefaultSecondaryAttributes;
-	
-	UPROPERTY(EditDefaultsOnly, Category = "Aura|Attributes")
-	TSubclassOf<UGameplayEffect> DefaultVitalAttributes;
-	
 	virtual void InitDefaultAttributes(UAbilitySystemComponent* SourceASC);
 	
 	void ApplyEffectSpecToSelf(UAbilitySystemComponent* SourceASC,
@@ -67,6 +58,11 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aura|ClassDefaults", meta = (Categories = "Character.Class"))
 	FGameplayTag CharacterClassTag;
 	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|ClassDefaults")
+	float BaseWalkSpeed = 500.f;
+	
+	bool bIsHitReacting = false;
+	
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Combat")
 	FName WeaponTipSocketName;
@@ -76,4 +72,7 @@ private:
 	
 	UPROPERTY(VisibleAnywhere, Category = "Aura|MotionWarping")
 	TObjectPtr<UMotionWarpingComponent> MotionWarpingComponent;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|HitReact")
+	TObjectPtr<UAnimMontage> HitReactMontage;
 };
