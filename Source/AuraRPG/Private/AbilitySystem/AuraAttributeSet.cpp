@@ -96,7 +96,17 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectMo
 			const float NewHealth = FMath::Clamp(GetHealth() - LocalIncomingDamage, 0.f, GetMaxHealth());
 			SetHealth(NewHealth);
 			
-			const bool bIsFatal = NewHealth <= 0.f;
+			AActor* Instigator = Data.EffectSpec.GetContext().GetOriginalInstigator();
+			AActor* Causer = Data.EffectSpec.GetContext().GetEffectCauser();
+			
+			if (NewHealth <= 0.f)
+			{
+				OnOutOfHealth.Broadcast(Instigator, Causer, Data.EffectSpec);
+			}
+			else
+			{
+				OnDamageTaken.Broadcast(Instigator, Causer, Data.EffectSpec, LocalIncomingDamage);
+			}
 		}
 	}
 }

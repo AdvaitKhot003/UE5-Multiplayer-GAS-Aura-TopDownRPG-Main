@@ -46,6 +46,8 @@ void AAuraEnemyCharacter::InitAbilityCharacterInfo()
 	if (!AbilitySystemComponent) return;
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
 	InitDefaultAttributes(AbilitySystemComponent);
+	UAuraAbilitySystemLibrary::GiveStartupAbilities(this, AbilitySystemComponent, false);
+	BindAttributeSetCallbacks();
 	BindCallbackToDependencies();
 }
 

@@ -4,6 +4,18 @@
 #include "AbilitySystemComponent.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Interface/CombatInterface.h"
+#include "GameplayTags/AuraGameplayTags.h"
+
+UHitReactAbility::UHitReactAbility()
+{
+	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+	bRetriggerInstancedAbility = true;
+	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::ServerInitiated;
+	
+	FGameplayTagContainer AssetTags;
+	AssetTags.AddTag(AuraGameplayTags::Ability_HitReact);
+	SetAssetTags(AssetTags);
+}
 
 void UHitReactAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)

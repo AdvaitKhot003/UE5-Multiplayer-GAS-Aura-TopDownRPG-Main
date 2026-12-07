@@ -7,6 +7,23 @@
 #include "AttributeSet.h"
 #include "AuraAttributeSet.generated.h"
 
+DECLARE_MULTICAST_DELEGATE_FourParams
+(
+	FOnDamageTakenSignature,
+	AActor* /*Instigator*/,
+	AActor* /*Causer*/,
+	const FGameplayEffectSpec& /*EffectSpec*/,
+	float /*DamageMagnitude*/
+);
+
+DECLARE_MULTICAST_DELEGATE_ThreeParams
+(
+	FOnOutOfHealthSignature,
+	AActor* /*Instigator*/,
+	AActor* /*Causer*/,
+	const FGameplayEffectSpec& /*EffectSpec*/
+);
+
 template <typename T>
 using TStaticFuncPtr = TBaseStaticDelegateInstance<T, FDefaultDelegateUserPolicy>::FFuncPtr;
 
@@ -23,6 +40,9 @@ public:
 	virtual void PostGameplayEffectExecute(const struct FGameplayEffectModCallbackData& Data) override;
 	
 	TMap<FGameplayTag, TStaticFuncPtr<FGameplayAttribute()>> TagsToAttributes;
+	
+	mutable FOnDamageTakenSignature OnDamageTaken;
+	mutable FOnOutOfHealthSignature OnOutOfHealth;
 	
 #pragma region Primary Attributes
 	/** Strength Attribute - Increases physical damage */

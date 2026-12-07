@@ -15,6 +15,7 @@ class UAttributeSet;
 class UGameplayEffect;
 class UAuraGameplayAbility;
 class UMotionWarpingComponent;
+struct FGameplayEffectSpec;
 
 UCLASS(Abstract)
 class AURARPG_API AAuraCharacterBase : public ACharacter, public IAbilitySystemInterface, public ICombatInterface
@@ -48,6 +49,15 @@ protected:
 	
 	virtual void InitAbilityCharacterInfo();
 	virtual void InitDefaultAttributes(UAbilitySystemComponent* SourceASC);
+	
+	void BindAttributeSetCallbacks();
+	
+	virtual void HandleDamageTaken(
+		AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude);
+	
+	virtual void HandleOutOfHealth(AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec);
+	
+	bool bDead = false;
 	
 	void ApplyEffectSpecToSelf(UAbilitySystemComponent* SourceASC,
 		const TSubclassOf<UGameplayEffect>& GameplayEffectClass, float Level = 1.f);

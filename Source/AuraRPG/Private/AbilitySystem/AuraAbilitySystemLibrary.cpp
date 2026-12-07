@@ -9,6 +9,7 @@
 #include "AbilitySystemComponent.h"
 #include "Data/CharacterClassInfoDataAsset.h"
 #include "Game/AuraGameModeBase.h"
+#include "AbilitySystem/Abilities/AuraGameplayAbility.h"
 
 namespace
 {
@@ -83,4 +84,25 @@ void UAuraAbilitySystemLibrary::InitializeDefaultAttributes(const UCharacterClas
 	ApplyAttributeEffect(AbilitySystemComponent, CharacterClassInfo.PrimaryAttributes, Level, AvatarActor);
 	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->SecondaryAttributes, Level, AvatarActor);
 	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->VitalAttributes, Level, AvatarActor);
+}
+
+void UAuraAbilitySystemLibrary::GiveStartupAbilities(
+	const UObject* WorldContextObject, UAbilitySystemComponent* AbilitySystemComponent, bool bIsPlayer)
+{
+	if (!AbilitySystemComponent || !AbilitySystemComponent->IsOwnerActorAuthoritative()) return;
+	
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
+	if (AuraGameMode == nullptr) return;
+	
+	const UCharacterClassInfoDataAsset* CharacterClassInfoDataAsset =
+		bIsPlayer ? AuraGameMode->GetPlayerClassInfo() : AuraGameMode->GetEnemyClassInfo();
+	if (CharacterClassInfoDataAsset == nullptr) return;
+	
+	for (const TSubclassOf<UAuraGameplayAbility>& AbilityClass : CharacterClassInfoDataAsset->SharedAbilities)
+	{
+		if (!AbilityClass) continue;
+		
+		FGameplayAbilitySpec AbilitySpec = FGameplayAbilitySpec(AbilityClass, 1);
+		AbilitySystemComponent->GiveAbility(AbilitySpec);
+	}
 }

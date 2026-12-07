@@ -35,4 +35,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aura|AbilitySystemLibrary|CharacterClassDefaults")
 	static void InitializeDefaultAttributes(const UCharacterClassInfoDataAsset* ClassInfo,
 		const FGameplayTag& CharacterClassTag, float Level, UAbilitySystemComponent* AbilitySystemComponent);
+	
+	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|CharacterClassDefaults")
+	static void GiveStartupAbilities(
+		const UObject* WorldContextObject, UAbilitySystemComponent* AbilitySystemComponent, bool bIsPlayer = false);
 };
