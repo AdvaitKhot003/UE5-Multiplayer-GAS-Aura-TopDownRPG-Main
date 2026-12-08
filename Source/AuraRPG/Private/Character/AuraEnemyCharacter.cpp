@@ -100,6 +100,24 @@ void AAuraEnemyCharacter::EnemyHitReactTagCountChanged(const FGameplayTag Callba
 	GetCharacterMovement()->MaxWalkSpeed = bIsHitReacting ? 0.f : BaseWalkSpeed;
 }
 
+void AAuraEnemyCharacter::Die()
+{
+	SetLifeSpan(LifeSpan);
+	Super::Die();
+}
+
+void AAuraEnemyCharacter::MulticastHandleDeath_Implementation()
+{
+	UnhighlightEnemy();
+	
+	if (HealthBarWidget)
+	{
+		HealthBarWidget->SetVisibility(false);
+	}
+	
+	Super::MulticastHandleDeath_Implementation();
+}
+
 UAbilitySystemComponent* AAuraEnemyCharacter::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;

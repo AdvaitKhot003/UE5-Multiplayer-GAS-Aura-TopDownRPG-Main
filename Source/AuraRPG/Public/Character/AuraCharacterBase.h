@@ -15,6 +15,9 @@ class UAttributeSet;
 class UGameplayEffect;
 class UAuraGameplayAbility;
 class UMotionWarpingComponent;
+class UMaterialInstance;
+class UMaterialInstanceDynamic;
+class UCurveFloat;
 struct FGameplayEffectSpec;
 
 UCLASS(Abstract)
@@ -57,6 +60,14 @@ protected:
 	
 	virtual void HandleOutOfHealth(AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec);
 	
+	virtual void Die();
+	
+	UFUNCTION(NetMulticast, Reliable)
+	virtual void MulticastHandleDeath();
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Combat")
+	float LifeSpan = 5.f;
+	
 	bool bDead = false;
 	
 	void ApplyEffectSpecToSelf(UAbilitySystemComponent* SourceASC,
@@ -85,4 +96,28 @@ private:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|HitReact")
 	TObjectPtr<UAnimMontage> HitReactMontage;
+	
+	void StartDissolve();
+	void UpdateDissolve();
+	void ApplyDissolveToMesh(USkeletalMeshComponent* TargetMesh, UMaterialInstance* DissolveMI);
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Dissolve")
+	TObjectPtr<UMaterialInstance> DissolveMaterialInstance;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Dissolve")
+	TObjectPtr<UMaterialInstance> WeaponDissolveMaterialInstance;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Dissolve")
+	TObjectPtr<UCurveFloat> DissolveCurve;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Dissolve")
+	FName DissolveParameterName = FName("Dissolve");
+	
+	UPROPERTY()
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> DissolveDynamicMaterials;
+	
+	FTimerHandle DissolveTimerHandle;
+	float DissolveElapsedTime = 0.f;
+	float DissolveDuration = 0.f;
+	static constexpr float DissolveUpdateInterval = 0.016f;
 };

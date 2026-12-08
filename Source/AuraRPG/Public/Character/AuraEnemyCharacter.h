@@ -41,9 +41,13 @@ public:
 	virtual int32 GetCharacterLevel() const override;
 #pragma endregion
 	
+	virtual void MulticastHandleDeath_Implementation() override;
+	
 protected:
 	virtual void InitAbilityCharacterInfo() override;
 	virtual void InitDefaultAttributes(UAbilitySystemComponent* SourceASC) override;
+	
+	virtual void Die() override;
 	
 private:
 	UPROPERTY(EditAnywhere, Category = "Aura|AbilitySystem")

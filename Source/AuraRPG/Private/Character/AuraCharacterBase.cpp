@@ -6,6 +6,9 @@
 #include "MotionWarpingComponent.h"
 #include "AuraRPG/AuraRPG.h"
 #include "AbilitySystem/AuraAttributeSet.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Curves/CurveFloat.h"
+#include "TimerManager.h"
 #include "GameplayTags/AuraGameplayTags.h"
 
 AAuraCharacterBase::AAuraCharacterBase()
@@ -102,7 +105,106 @@ void AAuraCharacterBase::HandleOutOfHealth(
 		ASC->CancelAllAbilities();
 	}
 	
-	// TODO: Call Die() or MulticastHandleDeath() once death handling is implemented
+	Die();
+}
+
+void AAuraCharacterBase::Die()
+{
+	MulticastHandleDeath();
+}
+
+void AAuraCharacterBase::MulticastHandleDeath_Implementation()
+{
+	bDead = true;
+	
+	if (WeaponMesh)
+	{
+		WeaponMesh->DetachFromComponent(FDetachmentTransformRules(EDetachmentRule::KeepWorld, true));
+		WeaponMesh->SetLinearDamping(1.5f);
+		WeaponMesh->SetAngularDamping(3.0f);
+		WeaponMesh->SetSimulatePhysics(true);
+		WeaponMesh->SetEnableGravity(true);
+		WeaponMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+		WeaponMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+		WeaponMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	}
+	
+	if (USkeletalMeshComponent* CharacterMesh = GetMesh())
+	{
+		CharacterMesh->SetSimulatePhysics(true);
+		CharacterMesh->SetEnableGravity(true);
+		CharacterMesh->SetGenerateOverlapEvents(false);
+		CharacterMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+		CharacterMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+		CharacterMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	}
+	
+	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	
+	StartDissolve();
+}
+
+void AAuraCharacterBase::StartDissolve()
+{
+	if (GetNetMode() == NM_DedicatedServer || !DissolveCurve) return;
+	
+	ApplyDissolveToMesh(GetMesh(), DissolveMaterialInstance);
+	ApplyDissolveToMesh(WeaponMesh, WeaponDissolveMaterialInstance);
+	
+	if (DissolveDynamicMaterials.IsEmpty()) return;
+	
+	float MinTime = 0.f;
+	DissolveCurve->GetTimeRange(MinTime, DissolveDuration);
+	DissolveElapsedTime = 0.f;
+	
+	const float InitialDissolveValue = DissolveCurve->GetFloatValue(0.f);
+	for (UMaterialInstanceDynamic* DynamicMaterial : DissolveDynamicMaterials)
+	{
+		if (DynamicMaterial)
+		{
+			DynamicMaterial->SetScalarParameterValue(DissolveParameterName, InitialDissolveValue);
+		}
+	}
+	
+	GetWorldTimerManager().SetTimer(
+		DissolveTimerHandle, this, &ThisClass::UpdateDissolve, DissolveUpdateInterval, true);
+}
+
+void AAuraCharacterBase::UpdateDissolve()
+{
+	DissolveElapsedTime += DissolveUpdateInterval;
+	
+	const float ClampedTime = FMath::Min(DissolveElapsedTime, DissolveDuration);
+	const float DissolveValue = DissolveCurve->GetFloatValue(ClampedTime);
+	
+	for (UMaterialInstanceDynamic* DynamicMaterial : DissolveDynamicMaterials)
+	{
+		if (DynamicMaterial)
+		{
+			DynamicMaterial->SetScalarParameterValue(DissolveParameterName, DissolveValue);
+		}
+	}
+	
+	if (DissolveElapsedTime >= DissolveDuration)
+	{
+		GetWorldTimerManager().ClearTimer(DissolveTimerHandle);
+	}
+}
+
+void AAuraCharacterBase::ApplyDissolveToMesh(USkeletalMeshComponent* TargetMesh, UMaterialInstance* DissolveMI)
+{
+	if (!TargetMesh || !DissolveMI) return;
+	
+	const int32 NumMaterials = TargetMesh->GetNumMaterials();
+	for (int32 Index = 0; Index < NumMaterials; ++Index)
+	{
+		UMaterialInstanceDynamic* DynamicMaterial = UMaterialInstanceDynamic::Create(DissolveMI, this);
+		TargetMesh->SetMaterial(Index, DynamicMaterial);
+		DissolveDynamicMaterials.Add(DynamicMaterial);
+	}
 }
 
 void AAuraCharacterBase::ApplyEffectSpecToSelf(UAbilitySystemComponent* SourceASC,
