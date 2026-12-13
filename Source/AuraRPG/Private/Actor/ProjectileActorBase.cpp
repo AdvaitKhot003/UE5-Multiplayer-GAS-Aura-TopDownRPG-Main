@@ -1,15 +1,17 @@
 ﻿// No Copyright.
 
 #include "Actor/ProjectileActorBase.h"
-#include "Components/SphereComponent.h"
-#include "GameFramework/ProjectileMovementComponent.h"
-#include "NiagaraFunctionLibrary.h"
-#include "Components/AudioComponent.h"
-#include "Kismet/GameplayStatics.h"
-#include "Net/UnrealNetwork.h"
-#include "AuraRPG/AuraRPG.h"
+
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/SphereComponent.h"
+#include "GameFramework/ProjectileMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Net/UnrealNetwork.h"
+#include "NiagaraFunctionLibrary.h"
+
+#include "AuraRPG/AuraRPG.h"
 
 AProjectileActorBase::AProjectileActorBase()
 {
@@ -39,6 +41,7 @@ AProjectileActorBase::AProjectileActorBase()
 	ProjectileMovement->ProjectileGravityScale = 0.f;
 }
 
+#pragma region Overrides
 void AProjectileActorBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -51,18 +54,27 @@ void AProjectileActorBase::PostInitializeComponents()
 	Super::PostInitializeComponents();
 	
 	// Bind before FinishSpawning runs initial overlap checks so point-blank hits aren't missed.
-	SphereCollision->OnComponentBeginOverlap.AddDynamic(this, &AProjectileActorBase::OnSphereOverlap);
-	SphereCollision->OnComponentHit.AddDynamic(this, &AProjectileActorBase::OnSphereHit);
+	SphereCollision->OnComponentBeginOverlap.AddDynamic(this, &ThisClass::OnSphereOverlap);
+	SphereCollision->OnComponentHit.AddDynamic(this, &ThisClass::OnSphereHit);
 }
 
 bool AProjectileActorBase::IsNetRelevantFor(
 	const AActor* RealViewer, const AActor* ViewTarget, const FVector& SrcLocation) const
 {
-	// Walks the full Owner chain (Projectile -> PlayerState/Pawn -> PlayerController)
-	// before Super::IsNetRelevantFor returns true for owned actors.
 	if (RealViewer && IsOwnedBy(RealViewer)) return false;
 	
 	return Super::IsNetRelevantFor(RealViewer, ViewTarget, SrcLocation);
+}
+
+void AProjectileActorBase::Destroyed()
+{
+	if (!bImpactEffectsPlayed && ImpactData.bHit)
+	{
+		PlayImpactEffects(ImpactData.ImpactLocation);
+	}
+	
+	StopLoopingSound();
+	Super::Destroyed();
 }
 
 void AProjectileActorBase::BeginPlay()
@@ -94,33 +106,9 @@ void AProjectileActorBase::BeginPlay()
 		);
 	}
 }
+#pragma endregion
 
-void AProjectileActorBase::Destroyed()
-{
-	if (!bImpactEffectsPlayed && ImpactData.bHit)
-	{
-		PlayImpactEffects(ImpactData.ImpactLocation);
-	}
-	
-	StopLoopingSound();
-	Super::Destroyed();
-}
-
-bool AProjectileActorBase::IsValidTarget(AActor* OtherActor) const
-{
-	if (!OtherActor || OtherActor == GetInstigator()) return false;
-	
-	// Filter out non-combat actors (trigger volumes, destructible props without an ASC, etc.)
-	// Note: GetAbilitySystemComponent works on both Server and Clients for replicated Actors/PlayerStates.
-	const UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor);
-	if (!TargetASC) return false;
-	
-	// Add your team / friendly-fire check here when factions or GameplayTags are set up, e.g.:
-	// if (UAuraAbilitySystemLibrary::IsNotFriend(GetInstigator(), OtherActor)) return false;
-	
-	return true;
-}
-
+#pragma region Collision
 void AProjectileActorBase::OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
@@ -130,7 +118,7 @@ void AProjectileActorBase::OnSphereOverlap(UPrimitiveComponent* OverlappedCompon
 	// pass through triggers, allies, and non-ASC objects identically to the server.
 	if (!IsValidTarget(OtherActor)) return;
 	
-	if (HasAuthority() && !bIsClient)
+	if (!bIsClient)
 	{
 		ApplyDamageEffect(OtherActor);
 	}
@@ -138,16 +126,6 @@ void AProjectileActorBase::OnSphereOverlap(UPrimitiveComponent* OverlappedCompon
 	const FVector HitLocation =
 		bFromSweep && !SweepResult.ImpactPoint.IsZero() ? FVector(SweepResult.ImpactPoint) : GetActorLocation();
 	HandleImpact(HitLocation);
-}
-
-void AProjectileActorBase::ApplyDamageEffect(AActor* TargetActor) const
-{
-	if (!DamageEffectSpecHandle.IsValid()) return;
-	
-	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
-	if (!TargetASC) return;
-	
-	TargetASC->ApplyGameplayEffectSpecToSelf(*DamageEffectSpecHandle.Data.Get());
 }
 
 void AProjectileActorBase::OnSphereHit(UPrimitiveComponent* HitComponent, AActor* OtherActor,
@@ -158,7 +136,9 @@ void AProjectileActorBase::OnSphereHit(UPrimitiveComponent* HitComponent, AActor
 	const FVector HitLocation = !Hit.ImpactPoint.IsZero() ? FVector(Hit.ImpactPoint) : GetActorLocation();
 	HandleImpact(HitLocation);
 }
+#pragma endregion
 
+#pragma region Impact
 void AProjectileActorBase::HandleImpact(const FVector& ImpactLocation)
 {
 	ImpactData.bHit = true;
@@ -191,7 +171,34 @@ void AProjectileActorBase::OnRep_ImpactData()
 	ProjectileMovement->StopMovementImmediately();
 	SetActorHiddenInGame(true);
 }
+#pragma endregion
 
+#pragma region Damage
+bool AProjectileActorBase::IsValidTarget(AActor* OtherActor) const
+{
+	if (!OtherActor || OtherActor == GetInstigator()) return false;
+	
+	// Filter out non-combat actors (trigger volumes, destructible props without an ASC, etc.)
+	// Note: GetAbilitySystemComponent works on both Server and Clients for replicated Actors/PlayerStates.
+	const UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(OtherActor);
+	if (!TargetASC) return false;
+	
+	// Add your team / friendly-fire check here when factions or GameplayTags are set up, e.g.:
+	// if (UAuraAbilitySystemLibrary::IsNotFriend(GetInstigator(), OtherActor)) return false;
+	return true;
+}
+
+void AProjectileActorBase::ApplyDamageEffect(AActor* TargetActor) const
+{
+	if (!DamageEffectSpecHandle.IsValid()) return;
+	
+	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
+	if (!TargetASC) return;
+	TargetASC->ApplyGameplayEffectSpecToSelf(*DamageEffectSpecHandle.Data.Get());
+}
+#pragma endregion
+
+#pragma region Effects
 void AProjectileActorBase::PlayImpactEffects(const FVector& Location)
 {
 	if (bImpactEffectsPlayed || IsNetMode(NM_DedicatedServer)) return;
@@ -216,3 +223,4 @@ void AProjectileActorBase::StopLoopingSound()
 		LoopingSoundComponent = nullptr;
 	}
 }
+#pragma endregion

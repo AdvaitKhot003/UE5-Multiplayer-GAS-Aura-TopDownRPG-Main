@@ -14,11 +14,16 @@ class AURARPG_API UMMC_MaxMana : public UGameplayModMagnitudeCalculation
 public:
 	UMMC_MaxMana();
 	
+#pragma region Magnitude Calculation
 	virtual float CalculateBaseMagnitude_Implementation(const FGameplayEffectSpec& Spec) const override;
+#pragma endregion
 	
 private:
+#pragma region Attribute Capture
 	FGameplayEffectAttributeCaptureDefinition IntelligenceDef;
+#pragma endregion
 	
+#pragma region MMC Defaults
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|MMC")
 	float PreMultiplyAdditive = 0.f;
 	
@@ -30,4 +35,5 @@ private:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|MMC")
 	float ManaPerLevel = 10.f;
+#pragma endregion
 };

@@ -1,6 +1,7 @@
 ﻿// No Copyright.
 
 #include "AbilitySystem/ModMagCalc/MMC_MaxMana.h"
+
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "Interface/CombatInterface.h"
 
@@ -13,6 +14,7 @@ UMMC_MaxMana::UMMC_MaxMana()
 	RelevantAttributesToCapture.Add(IntelligenceDef);
 }
 
+#pragma region Magnitude Calculation
 float UMMC_MaxMana::CalculateBaseMagnitude_Implementation(const FGameplayEffectSpec& Spec) const
 {
 	const FGameplayTagContainer* SourceTags = Spec.CapturedSourceTags.GetAggregatedTags();
@@ -33,3 +35,4 @@ float UMMC_MaxMana::CalculateBaseMagnitude_Implementation(const FGameplayEffectS
 	const float Base = (Intelligence + PreMultiplyAdditive) * Coefficient + PostMultiplyAdditive;
 	return Base + CharacterLevel * ManaPerLevel;
 }
+#pragma endregion

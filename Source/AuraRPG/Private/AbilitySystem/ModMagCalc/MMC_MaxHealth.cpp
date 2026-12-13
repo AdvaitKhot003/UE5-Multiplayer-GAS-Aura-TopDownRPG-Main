@@ -1,6 +1,7 @@
 ﻿// No Copyright.
 
 #include "AbilitySystem/ModMagCalc/MMC_MaxHealth.h"
+
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "Interface/CombatInterface.h"
 
@@ -13,6 +14,7 @@ UMMC_MaxHealth::UMMC_MaxHealth()
 	RelevantAttributesToCapture.Add(VigorDef);
 }
 
+#pragma region Magnitude Calculation
 float UMMC_MaxHealth::CalculateBaseMagnitude_Implementation(const FGameplayEffectSpec& Spec) const
 {
 	const FGameplayTagContainer* SourceTags = Spec.CapturedSourceTags.GetAggregatedTags();
@@ -33,3 +35,4 @@ float UMMC_MaxHealth::CalculateBaseMagnitude_Implementation(const FGameplayEffec
 	const float Base = (Vigor + PreMultiplyAdditive) * Coefficient + PostMultiplyAdditive;
 	return Base + CharacterLevel * HealthPerLevel;
 }
+#pragma endregion

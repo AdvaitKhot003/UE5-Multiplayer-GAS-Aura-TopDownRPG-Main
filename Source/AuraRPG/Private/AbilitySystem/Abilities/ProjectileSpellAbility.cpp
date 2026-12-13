@@ -1,17 +1,21 @@
 ﻿// No Copyright.
 
 #include "AbilitySystem/Abilities/ProjectileSpellAbility.h"
-#include "Actor/ProjectileActorBase.h"
-#include "Interface/CombatInterface.h"
-#include "AbilitySystemComponent.h"
-#include "GameplayTags/AuraGameplayTags.h"
 
+#include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystemComponent.h"
+
+#include "Actor/ProjectileActorBase.h"
+#include "GameplayTags/AuraGameplayTags.h"
+#include "Interface/CombatInterface.h"
+
+#pragma region Projectile
 void UProjectileSpellAbility::SpawnProjectile(const FVector& ProjectileTargetLocation) const
 {
-	if (!ensure(ProjectileActorClass)) return;
+	if (!ProjectileActorClass) return;
 	
 	const bool bIsServer = HasAuthority(&CurrentActivationInfo);
-	if (!bIsServer && !IsLocallyControlled()) return; // only the server and the local client spawn
+	if (!bIsServer && !IsLocallyControlled()) return;
 	
 	const ICombatInterface* CombatInterface = Cast<ICombatInterface>(GetAvatarActorFromActorInfo());
 	if (!CombatInterface) return;
@@ -24,12 +28,15 @@ void UProjectileSpellAbility::SpawnProjectile(const FVector& ProjectileTargetLoc
 	SpawnTransform.SetLocation(SocketLocation);
 	SpawnTransform.SetRotation(Direction.Quaternion());
 	
-	AProjectileActorBase* Projectile = GetWorld()->SpawnActorDeferred<AProjectileActorBase>(ProjectileActorClass,
+	UWorld* World = GetWorld();
+	if (!World) return;
+	
+	AProjectileActorBase* Projectile = World->SpawnActorDeferred<AProjectileActorBase>(ProjectileActorClass,
 		SpawnTransform, GetOwningActorFromActorInfo(), Cast<APawn>(GetAvatarActorFromActorInfo()),
 		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 	
 	if (!Projectile) return;
-	Projectile->bIsClient = !bIsServer; // set before FinishSpawning so BeginPlay sees it
+	Projectile->bIsClient = !bIsServer;
 	
 	if (Projectile->bIsClient)
 	{
@@ -43,20 +50,22 @@ void UProjectileSpellAbility::SpawnProjectile(const FVector& ProjectileTargetLoc
 	
 	Projectile->FinishSpawning(SpawnTransform);
 }
+#pragma endregion
 
+#pragma region Damage
 FGameplayEffectSpecHandle UProjectileSpellAbility::MakeDamageEffectSpecHandle(const UObject* SourceObject) const
 {
-	if (!ensure(DamageEffectClass)) return FGameplayEffectSpecHandle();
+	if (!DamageEffectClass) return FGameplayEffectSpecHandle();
 	
-	const UAbilitySystemComponent* SourceASC = GetAbilitySystemComponentFromActorInfo();
-	if (!SourceASC) return FGameplayEffectSpecHandle();
+	const UAbilitySystemComponent* AbilitySystemComponent = GetAbilitySystemComponentFromActorInfo();
+	if (!AbilitySystemComponent) return FGameplayEffectSpecHandle();
 	
-	FGameplayEffectContextHandle EffectContextHandle = SourceASC->MakeEffectContext();
+	FGameplayEffectContextHandle EffectContextHandle = AbilitySystemComponent->MakeEffectContext();
 	EffectContextHandle.SetAbility(this);
 	EffectContextHandle.AddSourceObject(SourceObject);
 	
 	FGameplayEffectSpecHandle SpecHandle =
-		SourceASC->MakeOutgoingSpec(DamageEffectClass, GetAbilityLevel(), EffectContextHandle);
+		AbilitySystemComponent->MakeOutgoingSpec(DamageEffectClass, GetAbilityLevel(), EffectContextHandle);
 	if (!SpecHandle.IsValid()) return FGameplayEffectSpecHandle();
 	
 	const float ScaledDamage = Damage.GetValueAtLevel(GetAbilityLevel());
@@ -65,3 +74,4 @@ FGameplayEffectSpecHandle UProjectileSpellAbility::MakeDamageEffectSpecHandle(co
 	
 	return SpecHandle;
 }
+#pragma endregion

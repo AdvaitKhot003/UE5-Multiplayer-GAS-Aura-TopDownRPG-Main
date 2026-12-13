@@ -3,15 +3,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameplayEffectTypes.h"
 #include "GameFramework/Actor.h"
+#include "GameplayEffectTypes.h"
 #include "ProjectileActorBase.generated.h"
 
-class USphereComponent;
-class UProjectileMovementComponent;
-class USoundBase;
 class UAudioComponent;
 class UNiagaraSystem;
+class UProjectileMovementComponent;
+class USoundBase;
+class USphereComponent;
 
 USTRUCT()
 struct FProjectileImpactData
@@ -33,6 +33,7 @@ class AURARPG_API AProjectileActorBase : public AActor
 public:
 	AProjectileActorBase();
 	
+#pragma region Overrides
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PostInitializeComponents() override;
 	
@@ -42,16 +43,30 @@ public:
 		const AActor* RealViewer, const AActor* ViewTarget, const FVector& SrcLocation) const override;
 	
 	virtual void Destroyed() override;
+#pragma endregion
 	
+#pragma region Projectile
 	UPROPERTY(Transient)
 	bool bIsClient = false;
 	
 	FGameplayEffectSpecHandle DamageEffectSpecHandle;
+#pragma endregion
 	
 protected:
+#pragma region Overrides
 	virtual void BeginPlay() override;
+#pragma endregion
 	
 private:
+#pragma region Components
+	UPROPERTY(VisibleAnywhere, Category = "Aura|Projectile")
+	TObjectPtr<USphereComponent> SphereCollision;
+	
+	UPROPERTY(VisibleAnywhere, Category = "Aura|Projectile")
+	TObjectPtr<UProjectileMovementComponent> ProjectileMovement;
+#pragma endregion
+	
+#pragma region Collision
 	UFUNCTION()
 	void OnSphereOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp,
 		int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
@@ -59,20 +74,29 @@ private:
 	UFUNCTION()
 	void OnSphereHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent,
 		FVector NormalImpulse, const FHitResult& Hit);
+#pragma endregion
 	
-	void HandleImpact(const FVector& ImpactLocation);
-	void PlayImpactEffects(const FVector& Location);
-	void StopLoopingSound();
-	
-	UPROPERTY(VisibleAnywhere, Category = "Aura|Projectile")
-	TObjectPtr<USphereComponent> SphereCollision;
-	
-	UPROPERTY(VisibleAnywhere, Category = "Aura|Projectile")
-	TObjectPtr<UProjectileMovementComponent> ProjectileMovement;
-	
+#pragma region Impact
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Projectile")
 	float LifeSpan = 7.f;
 	
+	UPROPERTY(ReplicatedUsing = OnRep_ImpactData)
+	FProjectileImpactData ImpactData;
+	
+	bool bImpactEffectsPlayed = false;
+	
+	void HandleImpact(const FVector& ImpactLocation);
+	
+	UFUNCTION()
+	void OnRep_ImpactData();
+#pragma endregion
+	
+#pragma region Damage
+	bool IsValidTarget(AActor* OtherActor) const;
+	void ApplyDamageEffect(AActor* TargetActor) const;
+#pragma endregion
+	
+#pragma region Effects
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Projectile|FX")
 	TObjectPtr<UNiagaraSystem> ImpactEffect;
 	
@@ -85,14 +109,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> LoopingSoundComponent;
 	
-	UPROPERTY(ReplicatedUsing = OnRep_ImpactData)
-	FProjectileImpactData ImpactData;
-	
-	UFUNCTION()
-	void OnRep_ImpactData();
-	
-	bool IsValidTarget(AActor* OtherActor) const;
-	void ApplyDamageEffect(AActor* TargetActor) const;
-	
-	bool bImpactEffectsPlayed = false;
+	void PlayImpactEffects(const FVector& Location);
+	void StopLoopingSound();
+#pragma endregion
 };

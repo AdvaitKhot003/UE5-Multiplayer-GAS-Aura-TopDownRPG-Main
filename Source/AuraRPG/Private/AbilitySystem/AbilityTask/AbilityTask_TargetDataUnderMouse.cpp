@@ -1,6 +1,7 @@
 ﻿// No Copyright.
 
 #include "AbilitySystem/AbilityTask/AbilityTask_TargetDataUnderMouse.h"
+
 #include "AbilitySystemComponent.h"
 
 UAbilityTask_TargetDataUnderMouse* UAbilityTask_TargetDataUnderMouse::CreateTargetDataUnderMouse(UGameplayAbility* OwningAbility)
@@ -10,6 +11,8 @@ UAbilityTask_TargetDataUnderMouse* UAbilityTask_TargetDataUnderMouse::CreateTarg
 
 void UAbilityTask_TargetDataUnderMouse::Activate()
 {
+	if (!Ability || !AbilitySystemComponent.IsValid()) return;
+	
 	if (Ability->GetCurrentActorInfo()->IsLocallyControlled())
 	{
 		SendMouseCursorData();
@@ -42,13 +45,18 @@ void UAbilityTask_TargetDataUnderMouse::Activate()
 	}
 }
 
+#pragma region Target Data Replication
 void UAbilityTask_TargetDataUnderMouse::SendMouseCursorData()
 {
+	if (!Ability || !AbilitySystemComponent.IsValid()) return;
+	
+	const APlayerController* PC = Ability->GetCurrentActorInfo()->PlayerController.Get();
+	if (!PC) return;
+	
 	// Lets the server accept this client-predicted action under our prediction key
 	FScopedPredictionWindow ScopedPrediction(AbilitySystemComponent.Get());
 	
 	// Trace under the cursor on the local client
-	const APlayerController* PC = Ability->GetCurrentActorInfo()->PlayerController.Get();
 	FHitResult CursorHit;
 	PC->GetHitResultUnderCursor(ECC_Visibility, false, CursorHit);
 	
@@ -77,6 +85,8 @@ void UAbilityTask_TargetDataUnderMouse::SendMouseCursorData()
 void UAbilityTask_TargetDataUnderMouse::OnTargetDataReplicatedCallback(
 	const FGameplayAbilityTargetDataHandle& DataHandle, FGameplayTag ActivationTag)
 {
+	if (!AbilitySystemComponent.IsValid()) return;
+	
 	// The server has received the target data, so clear it from the ASC's cache.
 	// Otherwise, it stays stored and could be picked up again by a later
 	// CallReplicatedTargetDataDelegatesIfSet for the same SpecHandle + ActivationKey.
@@ -88,3 +98,4 @@ void UAbilityTask_TargetDataUnderMouse::OnTargetDataReplicatedCallback(
 		ValidData.Broadcast(DataHandle);
 	}
 }
+#pragma endregion

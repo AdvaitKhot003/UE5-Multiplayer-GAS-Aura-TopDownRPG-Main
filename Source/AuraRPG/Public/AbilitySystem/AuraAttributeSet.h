@@ -7,25 +7,16 @@
 #include "AttributeSet.h"
 #include "AuraAttributeSet.generated.h"
 
-DECLARE_MULTICAST_DELEGATE_FourParams
-(
-	FOnDamageTakenSignature,
-	AActor* /*Instigator*/,
-	AActor* /*Causer*/,
-	const FGameplayEffectSpec& /*EffectSpec*/,
-	float /*DamageMagnitude*/
-);
+DECLARE_MULTICAST_DELEGATE_FourParams(FOnDamageTakenSignature,
+	AActor* /*Instigator*/, AActor* /*Causer*/, const FGameplayEffectSpec& /*EffectSpec*/, float /*DamageMagnitude*/);
 
-DECLARE_MULTICAST_DELEGATE_ThreeParams
-(
-	FOnOutOfHealthSignature,
-	AActor* /*Instigator*/,
-	AActor* /*Causer*/,
-	const FGameplayEffectSpec& /*EffectSpec*/
-);
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnOutOfHealthSignature,
+	AActor* /*Instigator*/, AActor* /*Causer*/, const FGameplayEffectSpec& /*EffectSpec*/);
 
+#pragma region Type Aliases
 template <typename T>
 using TStaticFuncPtr = TBaseStaticDelegateInstance<T, FDefaultDelegateUserPolicy>::FFuncPtr;
+#pragma endregion
 
 UCLASS()
 class AURARPG_API UAuraAttributeSet : public UAttributeSet
@@ -35,14 +26,20 @@ class AURARPG_API UAuraAttributeSet : public UAttributeSet
 public:
 	UAuraAttributeSet();
 	
+#pragma region Overrides
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
 	virtual void PostGameplayEffectExecute(const struct FGameplayEffectModCallbackData& Data) override;
+#pragma endregion
 	
+#pragma region Attribute Mapping
 	TMap<FGameplayTag, TStaticFuncPtr<FGameplayAttribute()>> TagsToAttributes;
+#pragma endregion
 	
+#pragma region Delegates
 	mutable FOnDamageTakenSignature OnDamageTaken;
 	mutable FOnOutOfHealthSignature OnOutOfHealth;
+#pragma endregion
 	
 #pragma region Primary Attributes
 	/** Strength Attribute - Increases physical damage */

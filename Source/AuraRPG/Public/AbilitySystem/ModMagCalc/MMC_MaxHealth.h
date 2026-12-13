@@ -14,11 +14,16 @@ class AURARPG_API UMMC_MaxHealth : public UGameplayModMagnitudeCalculation
 public:
 	UMMC_MaxHealth();
 	
+#pragma region Magnitude Calculation
 	virtual float CalculateBaseMagnitude_Implementation(const FGameplayEffectSpec& Spec) const override;
+#pragma endregion
 	
 private:
+#pragma region Attribute Capture
 	FGameplayEffectAttributeCaptureDefinition VigorDef;
+#pragma endregion
 	
+#pragma region MMC Defaults
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|MMC")
 	float PreMultiplyAdditive = 0.f;
 	
@@ -30,4 +35,5 @@ private:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|MMC")
 	float HealthPerLevel = 10.f;
+#pragma endregion
 };
