@@ -9,15 +9,13 @@
 #include "Interface/CombatInterface.h"
 #include "AuraCharacterBase.generated.h"
 
-class USkeletalMeshComponent;
 class UAbilitySystemComponent;
 class UAttributeSet;
-class UGameplayEffect;
-class UAuraGameplayAbility;
-class UMotionWarpingComponent;
+class UCurveFloat;
 class UMaterialInstance;
 class UMaterialInstanceDynamic;
-class UCurveFloat;
+class UMotionWarpingComponent;
+class USkeletalMeshComponent;
 struct FGameplayEffectSpec;
 
 UCLASS(Abstract)
@@ -30,7 +28,7 @@ public:
 	
 #pragma region Ability System Interface
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
-	virtual UAttributeSet* GetAttributeSet() const { return nullptr; }
+	virtual UAttributeSet* GetAttributeSet() const { return AttributeSet; }
 #pragma endregion
 	
 #pragma region Combat Interface
@@ -41,6 +39,7 @@ public:
 #pragma endregion
 	
 protected:
+#pragma region Components
 	UPROPERTY(VisibleAnywhere, Category = "Aura|Combat")
 	TObjectPtr<USkeletalMeshComponent> WeaponMesh;
 	
@@ -49,16 +48,21 @@ protected:
 	
 	UPROPERTY(VisibleAnywhere, Category = "Aura|AbilitySystem")
 	TObjectPtr<UAttributeSet> AttributeSet;
+#pragma endregion
 	
+#pragma region Ability System Initialization
 	virtual void InitAbilityCharacterInfo();
-	virtual void InitDefaultAttributes(UAbilitySystemComponent* SourceASC);
-	
+	virtual void InitDefaultAttributes(UAbilitySystemComponent* AbilitySystemComp);
+	virtual void GrantStartupAbilities(UAbilitySystemComponent* AbilitySystemComp);
 	void BindAttributeSetCallbacks();
+#pragma endregion
 	
+#pragma region Combat & Death
 	virtual void HandleDamageTaken(
 		AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude);
 	
-	virtual void HandleOutOfHealth(AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec);
+	virtual void HandleOutOfHealth(
+		AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec);
 	
 	virtual void Die();
 	
@@ -69,22 +73,19 @@ protected:
 	float LifeSpan = 5.f;
 	
 	bool bDead = false;
+	bool bIsHitReacting = false;
+#pragma endregion
 	
-	void ApplyEffectSpecToSelf(UAbilitySystemComponent* SourceASC,
-		const TSubclassOf<UGameplayEffect>& GameplayEffectClass, float Level = 1.f);
-	
-	UPROPERTY(EditDefaultsOnly, Category = "Aura|Abilities")
-	TArray<TSubclassOf<UAuraGameplayAbility>> StartupGameplayAbilities;
-	
+#pragma region Class Defaults
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aura|ClassDefaults", meta = (Categories = "Character.Class"))
 	FGameplayTag CharacterClassTag;
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|ClassDefaults")
 	float BaseWalkSpeed = 500.f;
-	
-	bool bIsHitReacting = false;
+#pragma endregion
 	
 private:
+#pragma region Combat & Motion Warping
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Combat")
 	FName WeaponTipSocketName;
 	
@@ -96,7 +97,9 @@ private:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|HitReact")
 	TObjectPtr<UAnimMontage> HitReactMontage;
+#pragma endregion
 	
+#pragma region Dissolve
 	void StartDissolve();
 	void UpdateDissolve();
 	void ApplyDissolveToMesh(USkeletalMeshComponent* TargetMesh, UMaterialInstance* DissolveMI);
@@ -120,4 +123,5 @@ private:
 	float DissolveElapsedTime = 0.f;
 	float DissolveDuration = 0.f;
 	static constexpr float DissolveUpdateInterval = 0.016f;
+#pragma endregion
 };

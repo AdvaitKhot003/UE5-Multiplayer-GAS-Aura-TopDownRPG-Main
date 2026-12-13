@@ -2,6 +2,7 @@
 
 #include "Data/CharacterClassInfoDataAsset.h"
 
+#pragma region Lookup
 FCharacterClassInfo UCharacterClassInfoDataAsset::FindCharacterClassInfoByTag(const FGameplayTag& CharacterClassTag) const
 {
 	if (!CharacterClassTag.IsValid()) return FCharacterClassInfo();
@@ -12,3 +13,4 @@ FCharacterClassInfo UCharacterClassInfoDataAsset::FindCharacterClassInfoByTag(co
 	}
 	return FCharacterClassInfo();
 }
+#pragma endregion

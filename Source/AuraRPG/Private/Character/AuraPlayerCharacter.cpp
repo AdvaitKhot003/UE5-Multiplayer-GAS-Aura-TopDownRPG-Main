@@ -1,13 +1,15 @@
 ﻿// No Copyright.
 
 #include "Character/AuraPlayerCharacter.h"
-#include "GameFramework/SpringArmComponent.h"
+
 #include "Camera/CameraComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Player/AuraPlayerState.h"
+#include "GameFramework/SpringArmComponent.h"
+
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
-#include "UI/HUD/AuraHUD.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
+#include "Player/AuraPlayerState.h"
+#include "UI/HUD/AuraHUD.h"
 
 AAuraPlayerCharacter::AAuraPlayerCharacter()
 {
@@ -61,6 +63,29 @@ void AAuraPlayerCharacter::OnRep_PlayerState()
 	InitAbilityCharacterInfo();
 }
 
+#pragma region Ability System Interface
+UAbilitySystemComponent* AAuraPlayerCharacter::GetAbilitySystemComponent() const
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	return AuraPlayerState ? AuraPlayerState->GetAbilitySystemComponent() : nullptr;
+}
+
+UAttributeSet* AAuraPlayerCharacter::GetAttributeSet() const
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	return AuraPlayerState ? AuraPlayerState->GetAttributeSet() : nullptr;
+}
+#pragma endregion
+
+#pragma region Combat Interface
+int32 AAuraPlayerCharacter::GetCharacterLevel() const
+{
+	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
+	return AuraPlayerState ? AuraPlayerState->GetPlayerLevel() : 0;
+}
+#pragma endregion
+
+#pragma region Ability System Initialization
 void AAuraPlayerCharacter::InitAbilityCharacterInfo()
 {
 	AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
@@ -73,11 +98,10 @@ void AAuraPlayerCharacter::InitAbilityCharacterInfo()
 	
 	AbilitySystemComponent->InitAbilityActorInfo(AuraPlayerState, this);
 	InitDefaultAttributes(AbilitySystemComponent);
+	GrantStartupAbilities(AbilitySystemComponent);
 	
 	UAuraAbilitySystemComponent* AuraAbilitySystemComponent = Cast<UAuraAbilitySystemComponent>(AbilitySystemComponent);
 	if (!AuraAbilitySystemComponent) return;
-	
-	AuraAbilitySystemComponent->GiveStartupAbilities(StartupGameplayAbilities);
 	AuraAbilitySystemComponent->InitAbilityActorInfoSet();
 	
 	APlayerController* PlayerController = Cast<APlayerController>(GetController());
@@ -89,32 +113,29 @@ void AAuraPlayerCharacter::InitAbilityCharacterInfo()
 	AuraHUD->InitOverlay(PlayerController, AuraPlayerState, AbilitySystemComponent, AttributeSet);
 }
 
-void AAuraPlayerCharacter::InitDefaultAttributes(UAbilitySystemComponent* SourceASC)
+void AAuraPlayerCharacter::InitDefaultAttributes(UAbilitySystemComponent* AbilitySystemComp)
 {
-	if (!CharacterClassTag.IsValid() || !SourceASC || !HasAuthority()) return;
+	if (!CharacterClassTag.IsValid() || !AbilitySystemComp || !HasAuthority()) return;
 	
 	const UCharacterClassInfoDataAsset* PlayerClassInfo =
 		UAuraAbilitySystemLibrary::GetPlayerClassInfo(this);
+	
 	if (!PlayerClassInfo) return;
 	
 	UAuraAbilitySystemLibrary::InitializeDefaultAttributes(
-		PlayerClassInfo, CharacterClassTag, GetCharacterLevel(), SourceASC);
+		PlayerClassInfo, CharacterClassTag, GetCharacterLevel(), AbilitySystemComp);
 }
 
-UAbilitySystemComponent* AAuraPlayerCharacter::GetAbilitySystemComponent() const
+void AAuraPlayerCharacter::GrantStartupAbilities(UAbilitySystemComponent* AbilitySystemComp)
 {
-	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
-	return AuraPlayerState? AuraPlayerState->GetAbilitySystemComponent() : nullptr;
+	if (!CharacterClassTag.IsValid() || !AbilitySystemComp || !HasAuthority()) return;
+	
+	const UCharacterClassInfoDataAsset* PlayerClassInfo =
+		UAuraAbilitySystemLibrary::GetPlayerClassInfo(this);
+	
+	if (!PlayerClassInfo) return;
+	
+	UAuraAbilitySystemLibrary::GiveStartupAbilities(
+		PlayerClassInfo, CharacterClassTag, GetCharacterLevel(), AbilitySystemComp);
 }
-
-UAttributeSet* AAuraPlayerCharacter::GetAttributeSet() const
-{
-	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
-	return AuraPlayerState? AuraPlayerState->GetAttributeSet() : nullptr;
-}
-
-int32 AAuraPlayerCharacter::GetCharacterLevel() const
-{
-	const AAuraPlayerState* AuraPlayerState = GetPlayerState<AAuraPlayerState>();
-	return AuraPlayerState? AuraPlayerState->GetPlayerLevel() : 0;
-}
+#pragma endregion

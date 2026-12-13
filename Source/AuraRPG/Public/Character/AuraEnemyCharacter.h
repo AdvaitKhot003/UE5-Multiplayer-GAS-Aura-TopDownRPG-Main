@@ -22,39 +22,51 @@ public:
 	
 	virtual void BeginPlay() override;
 	
-	void BroadcastInitialValues() const;
-	void BindCallbackToDependencies();
-	
-	FOnAttributeValueChangeDelegate OnAttributeValueChangeDelegate;
-	
 #pragma region Enemy Interface
 	virtual void HighlightEnemy() override;
 	virtual void UnhighlightEnemy() override;
-#pragma endregion
-	
-#pragma region Ability System Interface
-	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
-	virtual UAttributeSet* GetAttributeSet() const override;
 #pragma endregion
 	
 #pragma region Combat Interface
 	virtual int32 GetCharacterLevel() const override;
 #pragma endregion
 	
+#pragma region Attribute Callbacks
+	void BroadcastInitialValues() const;
+	void BindCallbackToDependencies();
+#pragma endregion
+	
+#pragma region Delegates
+	FOnAttributeValueChangeDelegate OnAttributeValueChangeDelegate;
+#pragma endregion
+	
+#pragma region Combat & Death
 	virtual void MulticastHandleDeath_Implementation() override;
+#pragma endregion
 	
 protected:
+#pragma region Ability System Initialization
 	virtual void InitAbilityCharacterInfo() override;
-	virtual void InitDefaultAttributes(UAbilitySystemComponent* SourceASC) override;
+	virtual void InitDefaultAttributes(UAbilitySystemComponent* AbilitySystemComp) override;
+	virtual void GrantStartupAbilities(UAbilitySystemComponent* AbilitySystemComp) override;
+#pragma endregion
 	
+#pragma region Combat & Death
 	virtual void Die() override;
+#pragma endregion
 	
 private:
-	UPROPERTY(EditAnywhere, Category = "Aura|AbilitySystem")
-	int32 EnemyLevel = 1;
-	
-	void EnemyHitReactTagCountChanged(const FGameplayTag CallbackTag, int32 NewCount);
-	
+#pragma region Components
 	UPROPERTY(VisibleAnywhere, Category = "Aura|UserWidget")
 	TObjectPtr<UWidgetComponent> HealthBarWidget;
+#pragma endregion
+	
+#pragma region Class Defaults
+	UPROPERTY(EditAnywhere, Category = "Aura|AbilitySystem")
+	int32 EnemyLevel = 1;
+#pragma endregion
+	
+#pragma region GameplayEffect Callbacks
+	void EnemyHitReactTagCountChanged(const FGameplayTag CallbackTag, int32 NewCount);
+#pragma endregion
 };

@@ -1,14 +1,16 @@
 // No Copyright.
 
 #include "Character/AuraCharacterBase.h"
-#include "Components/CapsuleComponent.h"
+
 #include "AbilitySystemComponent.h"
-#include "MotionWarpingComponent.h"
-#include "AuraRPG/AuraRPG.h"
-#include "AbilitySystem/AuraAttributeSet.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "Components/CapsuleComponent.h"
 #include "Curves/CurveFloat.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "MotionWarpingComponent.h"
 #include "TimerManager.h"
+
+#include "AbilitySystem/AuraAttributeSet.h"
+#include "AuraRPG/AuraRPG.h"
 #include "GameplayTags/AuraGameplayTags.h"
 
 AAuraCharacterBase::AAuraCharacterBase()
@@ -31,6 +33,14 @@ AAuraCharacterBase::AAuraCharacterBase()
 	MotionWarpingComponent = CreateDefaultSubobject<UMotionWarpingComponent>("MotionWarpingComp");
 }
 
+#pragma region Ability System Interface
+UAbilitySystemComponent* AAuraCharacterBase::GetAbilitySystemComponent() const
+{
+	return AbilitySystemComponent;
+}
+#pragma endregion
+
+#pragma region Combat Interface
 FVector AAuraCharacterBase::GetCombatWeaponSocketLocation() const
 {
 	if (!WeaponMesh) return FVector::ZeroVector;
@@ -51,21 +61,23 @@ void AAuraCharacterBase::ClearMotionWarpTarget()
 
 UAnimMontage* AAuraCharacterBase::GetHitReactMontage() const
 {
-	check(HitReactMontage);
+	if (!HitReactMontage) return nullptr;
 	return HitReactMontage;
 }
+#pragma endregion
 
+#pragma region Ability System Initialization
 void AAuraCharacterBase::InitAbilityCharacterInfo()
 {
 	
 }
 
-UAbilitySystemComponent* AAuraCharacterBase::GetAbilitySystemComponent() const
+void AAuraCharacterBase::InitDefaultAttributes(UAbilitySystemComponent* AbilitySystemComp)
 {
-	return nullptr;
+	
 }
 
-void AAuraCharacterBase::InitDefaultAttributes(UAbilitySystemComponent* SourceASC)
+void AAuraCharacterBase::GrantStartupAbilities(UAbilitySystemComponent* AbilitySystemComp)
 {
 	
 }
@@ -74,16 +86,24 @@ void AAuraCharacterBase::BindAttributeSetCallbacks()
 {
 	if (!HasAuthority()) return;
 	
-	const UAttributeSet* AS = GetAttributeSet();
-	if (!AS) return;
+	const UAttributeSet* DefaultAttributeSet = GetAttributeSet();
+	if (!DefaultAttributeSet) return;
 	
-	if (const UAuraAttributeSet* AuraAttributeSet = Cast<UAuraAttributeSet>(AS))
+	if (const UAuraAttributeSet* AuraAttributeSet = Cast<UAuraAttributeSet>(DefaultAttributeSet))
 	{
-		AuraAttributeSet->OnDamageTaken.AddUObject(this, &ThisClass::HandleDamageTaken);
-		AuraAttributeSet->OnOutOfHealth.AddUObject(this, &ThisClass::HandleOutOfHealth);
+		if (!AuraAttributeSet->OnDamageTaken.IsBoundToObject(this))
+		{
+			AuraAttributeSet->OnDamageTaken.AddUObject(this, &ThisClass::HandleDamageTaken);
+		}
+		if (!AuraAttributeSet->OnOutOfHealth.IsBoundToObject(this))
+		{
+			AuraAttributeSet->OnOutOfHealth.AddUObject(this, &ThisClass::HandleOutOfHealth);
+		}
 	}
 }
+#pragma endregion
 
+#pragma region Combat & Death
 void AAuraCharacterBase::HandleDamageTaken(
 	AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude)
 {
@@ -146,7 +166,9 @@ void AAuraCharacterBase::MulticastHandleDeath_Implementation()
 	
 	StartDissolve();
 }
+#pragma endregion
 
+#pragma region Dissolve
 void AAuraCharacterBase::StartDissolve()
 {
 	if (GetNetMode() == NM_DedicatedServer || !DissolveCurve) return;
@@ -206,18 +228,4 @@ void AAuraCharacterBase::ApplyDissolveToMesh(USkeletalMeshComponent* TargetMesh,
 		DissolveDynamicMaterials.Add(DynamicMaterial);
 	}
 }
-
-void AAuraCharacterBase::ApplyEffectSpecToSelf(UAbilitySystemComponent* SourceASC,
-	const TSubclassOf<UGameplayEffect>& GameplayEffectClass, float Level)
-{
-	if (!HasAuthority() || !SourceASC || !GameplayEffectClass) return;
-	
-	FGameplayEffectContextHandle EffectContextHandle = SourceASC->MakeEffectContext();
-	EffectContextHandle.AddSourceObject(this);
-	
-	const FGameplayEffectSpecHandle EffectSpecHandle =
-		SourceASC->MakeOutgoingSpec(GameplayEffectClass, Level, EffectContextHandle);
-	if (!EffectSpecHandle.IsValid()) return;
-	
-	SourceASC->ApplyGameplayEffectSpecToSelf(*EffectSpecHandle.Data.Get());
-}
+#pragma endregion

@@ -6,8 +6,8 @@
 #include "AuraCharacterBase.h"
 #include "AuraPlayerCharacter.generated.h"
 
-class USpringArmComponent;
 class UCameraComponent;
+class USpringArmComponent;
 
 UCLASS()
 class AURARPG_API AAuraPlayerCharacter : public AAuraCharacterBase
@@ -30,13 +30,18 @@ public:
 #pragma endregion
 	
 protected:
+#pragma region Ability System Initialization
 	virtual void InitAbilityCharacterInfo() override;
-	virtual void InitDefaultAttributes(UAbilitySystemComponent* SourceASC) override;
+	virtual void InitDefaultAttributes(UAbilitySystemComponent* AbilitySystemComp) override;
+	virtual void GrantStartupAbilities(UAbilitySystemComponent* AbilitySystemComp) override;
+#pragma endregion
 	
 private:
+#pragma region Components
 	UPROPERTY(VisibleAnywhere, Category = "Aura|Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
 	
 	UPROPERTY(VisibleAnywhere, Category = "Aura|Camera")
 	TObjectPtr<UCameraComponent> FollowCamera;
+#pragma endregion
 };

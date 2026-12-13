@@ -12,6 +12,8 @@ class AURARPG_API UAuraGameplayAbility : public UGameplayAbility
 	GENERATED_BODY()
 	
 public:
-	UPROPERTY(EditDefaultsOnly, Category = "Aura|Abilities")
-	FGameplayTag StartupAbilityTag;
+#pragma region Input Configuration
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|Input", meta = (Categories = "Input"))
+	FGameplayTag StartupAbilityInputTag;
+#pragma endregion
 };

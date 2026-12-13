@@ -1,16 +1,19 @@
 ﻿// No Copyright.
 
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
+
+#include "AbilitySystemComponent.h"
+#include "GameplayEffect.h"
 #include "Kismet/GameplayStatics.h"
+
+#include "AbilitySystem/Abilities/AuraGameplayAbility.h"
+#include "Data/CharacterClassInfoDataAsset.h"
+#include "Game/AuraGameModeBase.h"
 #include "Player/AuraPlayerState.h"
 #include "UI/HUD/AuraHUD.h"
 #include "UI/WidgetController/AuraWidgetController.h"
-#include "GameplayEffect.h"
-#include "AbilitySystemComponent.h"
-#include "Data/CharacterClassInfoDataAsset.h"
-#include "Game/AuraGameModeBase.h"
-#include "AbilitySystem/Abilities/AuraGameplayAbility.h"
 
+#pragma region Internal Helpers
 namespace
 {
 	AAuraHUD* GetHUDAndParams(const UObject* WorldContextObject, FWidgetControllerParams& OutParams)
@@ -44,8 +47,30 @@ namespace
 		
 		AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
 	}
+	
+	void GrantAbilities(UAbilitySystemComponent* AbilitySystemComponent,
+		const TArray<TSubclassOf<UAuraGameplayAbility>>& Abilities, int32 Level)
+	{
+		if (!AbilitySystemComponent) return;
+		
+		for (const TSubclassOf<UAuraGameplayAbility>& AbilityClass : Abilities)
+		{
+			if (!AbilityClass) continue;
+			FGameplayAbilitySpec AbilitySpec(AbilityClass, Level);
+			
+			const UAuraGameplayAbility* AuraAbility = Cast<UAuraGameplayAbility>(AbilitySpec.Ability);
+			if (AuraAbility && AuraAbility->StartupAbilityInputTag.IsValid())
+			{
+				AbilitySpec.GetDynamicSpecSourceTags().AddTag(AuraAbility->StartupAbilityInputTag);
+			}
+			
+			AbilitySystemComponent->GiveAbility(AbilitySpec);
+		}
+	}
 }
+#pragma endregion
 
+#pragma region Widget Controllers
 UOverlayWidgetController* UAuraAbilitySystemLibrary::GetOverlayWidgetController(const UObject* WorldContextObject)
 {
 	FWidgetControllerParams Params;
@@ -59,16 +84,20 @@ UAttributeMenuWidgetController* UAuraAbilitySystemLibrary::GetAttributeMenuWidge
 	AAuraHUD* AuraHUD = GetHUDAndParams(WorldContextObject, Params);
 	return AuraHUD ? AuraHUD->GetAttributeMenuWidgetController(Params) : nullptr;
 }
+#pragma endregion
 
+#pragma region Character Class Defaults
 const UCharacterClassInfoDataAsset* UAuraAbilitySystemLibrary::GetPlayerClassInfo(const UObject* WorldContextObject)
 {
-	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(
+		UGameplayStatics::GetGameMode(WorldContextObject));
 	return AuraGameMode ? AuraGameMode->GetPlayerClassInfo() : nullptr;
 }
 
 const UCharacterClassInfoDataAsset* UAuraAbilitySystemLibrary::GetEnemyClassInfo(const UObject* WorldContextObject)
 {
-	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(
+		UGameplayStatics::GetGameMode(WorldContextObject));
 	return AuraGameMode ? AuraGameMode->GetEnemyClassInfo() : nullptr;
 }
 
@@ -79,30 +108,21 @@ void UAuraAbilitySystemLibrary::InitializeDefaultAttributes(const UCharacterClas
 	if (!AbilitySystemComponent || !AbilitySystemComponent->IsOwnerActorAuthoritative()) return;
 	
 	const AActor* AvatarActor = AbilitySystemComponent->GetAvatarActor();
-	const FCharacterClassInfo CharacterClassInfo = ClassInfoDataAsset->FindCharacterClassInfoByTag(CharacterClassTag);
+	const FCharacterClassInfo& CharacterClassInfo = ClassInfoDataAsset->FindCharacterClassInfoByTag(CharacterClassTag);
 	
 	ApplyAttributeEffect(AbilitySystemComponent, CharacterClassInfo.PrimaryAttributes, Level, AvatarActor);
 	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->SecondaryAttributes, Level, AvatarActor);
 	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->VitalAttributes, Level, AvatarActor);
 }
 
-void UAuraAbilitySystemLibrary::GiveStartupAbilities(
-	const UObject* WorldContextObject, UAbilitySystemComponent* AbilitySystemComponent, bool bIsPlayer)
+void UAuraAbilitySystemLibrary::GiveStartupAbilities(const UCharacterClassInfoDataAsset* ClassInfoDataAsset,
+	const FGameplayTag& CharacterClassTag, int32 Level, UAbilitySystemComponent* AbilitySystemComponent)
 {
+	if (!ClassInfoDataAsset || !CharacterClassTag.IsValid()) return;
 	if (!AbilitySystemComponent || !AbilitySystemComponent->IsOwnerActorAuthoritative()) return;
 	
-	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(UGameplayStatics::GetGameMode(WorldContextObject));
-	if (AuraGameMode == nullptr) return;
-	
-	const UCharacterClassInfoDataAsset* CharacterClassInfoDataAsset =
-		bIsPlayer ? AuraGameMode->GetPlayerClassInfo() : AuraGameMode->GetEnemyClassInfo();
-	if (CharacterClassInfoDataAsset == nullptr) return;
-	
-	for (const TSubclassOf<UAuraGameplayAbility>& AbilityClass : CharacterClassInfoDataAsset->SharedAbilities)
-	{
-		if (!AbilityClass) continue;
-		
-		FGameplayAbilitySpec AbilitySpec = FGameplayAbilitySpec(AbilityClass, 1);
-		AbilitySystemComponent->GiveAbility(AbilitySpec);
-	}
+	const FCharacterClassInfo& CharacterClassInfo = ClassInfoDataAsset->FindCharacterClassInfoByTag(CharacterClassTag);
+	GrantAbilities(AbilitySystemComponent, CharacterClassInfo.StartupAbilities, Level);
+	GrantAbilities(AbilitySystemComponent, ClassInfoDataAsset->SharedAbilities, Level);
 }
+#pragma endregion

@@ -17,6 +17,9 @@ struct FCharacterClassInfo
 	
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> PrimaryAttributes;
+	
+	UPROPERTY(EditDefaultsOnly)
+	TArray<TSubclassOf<UAuraGameplayAbility>> StartupAbilities;
 };
 
 UCLASS()
@@ -25,9 +28,16 @@ class AURARPG_API UCharacterClassInfoDataAsset : public UDataAsset
 	GENERATED_BODY()
 	
 public:
+#pragma region Lookup
+	FCharacterClassInfo FindCharacterClassInfoByTag(const FGameplayTag& CharacterClassTag) const;
+#pragma endregion
+	
+#pragma region Character Class Defaults
 	UPROPERTY(EditDefaultsOnly, Category = "Character Class Defaults", meta = (Categories = "Character.Class"))
 	TMap<FGameplayTag, FCharacterClassInfo> CharacterClassInformation;
+#pragma endregion
 	
+#pragma region Shared Class Defaults
 	UPROPERTY(EditDefaultsOnly, Category = "Shared Class Defaults")
 	TSubclassOf<UGameplayEffect> SecondaryAttributes;
 	
@@ -36,6 +46,5 @@ public:
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Shared Class Defaults")
 	TArray<TSubclassOf<UAuraGameplayAbility>> SharedAbilities;
-	
-	FCharacterClassInfo FindCharacterClassInfoByTag(const FGameplayTag& CharacterClassTag) const;
+#pragma endregion
 };

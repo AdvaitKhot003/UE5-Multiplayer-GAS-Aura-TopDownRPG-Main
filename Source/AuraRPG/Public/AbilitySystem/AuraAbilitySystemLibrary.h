@@ -16,6 +16,7 @@ class AURARPG_API UAuraAbilitySystemLibrary : public UAbilitySystemBlueprintLibr
 	GENERATED_BODY()
 	
 public:
+#pragma region Widget Controllers
 	UFUNCTION(BlueprintPure, Category = "Aura|AbilitySystemLibrary|WidgetController",
 		meta = (WorldContext = "WorldContextObject"))
 	static UOverlayWidgetController* GetOverlayWidgetController(const UObject* WorldContextObject);
@@ -23,7 +24,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Aura|AbilitySystemLibrary|WidgetController",
 		meta = (WorldContext = "WorldContextObject"))
 	static UAttributeMenuWidgetController* GetAttributeMenuWidgetController(const UObject* WorldContextObject);
+#pragma endregion
 	
+#pragma region Character Class Defaults
 	UFUNCTION(BlueprintPure, Category = "Aura|AbilitySystemLibrary|CharacterClassDefaults",
 		meta = (WorldContext = "WorldContextObject"))
 	static const UCharacterClassInfoDataAsset* GetPlayerClassInfo(const UObject* WorldContextObject);
@@ -33,10 +36,11 @@ public:
 	static const UCharacterClassInfoDataAsset* GetEnemyClassInfo(const UObject* WorldContextObject);
 	
 	UFUNCTION(BlueprintCallable, Category = "Aura|AbilitySystemLibrary|CharacterClassDefaults")
-	static void InitializeDefaultAttributes(const UCharacterClassInfoDataAsset* ClassInfo,
+	static void InitializeDefaultAttributes(const UCharacterClassInfoDataAsset* ClassInfoDataAsset,
 		const FGameplayTag& CharacterClassTag, float Level, UAbilitySystemComponent* AbilitySystemComponent);
 	
-	UFUNCTION(BlueprintCallable, Category = "AuraAbilitySystemLibrary|CharacterClassDefaults")
-	static void GiveStartupAbilities(
-		const UObject* WorldContextObject, UAbilitySystemComponent* AbilitySystemComponent, bool bIsPlayer = false);
+	UFUNCTION(BlueprintCallable, Category = "Aura|AbilitySystemLibrary|CharacterClassDefaults")
+	static void GiveStartupAbilities(const UCharacterClassInfoDataAsset* ClassInfoDataAsset,
+		const FGameplayTag& CharacterClassTag, int32 Level, UAbilitySystemComponent* AbilitySystemComponent);
+#pragma endregion
 };
