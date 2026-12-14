@@ -1,29 +1,41 @@
 ﻿// No Copyright.
 
 #include "Player/AuraPlayerController.h"
+
+#include "AbilitySystemBlueprintLibrary.h"
+#include "Components/SplineComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "NavigationPath.h"
+#include "NavigationSystem.h"
+
+#include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "EnhancedInput/AuraEnhancedInputComponent.h"
 #include "GameplayTags/AuraGameplayTags.h"
 #include "Interface/EnemyInterface.h"
-#include "AbilitySystem/AuraAbilitySystemComponent.h"
-#include "Components/SplineComponent.h"
-#include "NavigationSystem.h"
-#include "NavigationPath.h"
 
 AAuraPlayerController::AAuraPlayerController()
 {
-	SetReplicates(true);
+	bReplicates = true;
 	
 	Spline = CreateDefaultSubobject<USplineComponent>("SplineComp");
+}
+
+#pragma region Overrides
+void AAuraPlayerController::PlayerTick(float DeltaTime)
+{
+	Super::PlayerTick(DeltaTime);
+	
+	if (!IsLocalPlayerController()) return;
+	
+	TraceUnderCursor();
+	AutoRun();
 }
 
 void AAuraPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	if (!IsLocalPlayerController()) return;
-	
-	check(AuraInputDataAsset);
+	if (!IsLocalPlayerController() || !AuraInputDataAsset) return;
 	
 	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
 	if (!LocalPlayer) return;
@@ -47,43 +59,17 @@ void AAuraPlayerController::BeginPlay()
 	SetInputMode(InputModeData);
 }
 
-void AAuraPlayerController::PlayerTick(float DeltaTime)
-{
-	Super::PlayerTick(DeltaTime);
-	
-	if (!IsLocalPlayerController()) return;
-	TraceUnderCursor();
-	AutoRun();
-}
-
-void AAuraPlayerController::TraceUnderCursor()
-{
-	GetHitResultUnderCursor(ECC_Visibility, false, CursorHitResult);
-	
-	LastHitResultActor = ThisHitResultActor;
-	ThisHitResultActor = nullptr;
-	
-	if (CursorHitResult.IsValidBlockingHit())
-	{
-		ThisHitResultActor = CursorHitResult.GetActor();
-	}
-	
-	if (LastHitResultActor == ThisHitResultActor) return;
-	
-	if (LastHitResultActor) LastHitResultActor->UnhighlightEnemy();
-	if (ThisHitResultActor) ThisHitResultActor->HighlightEnemy();
-}
-
 void AAuraPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
 	
-	check(AuraInputDataAsset);
+	if (!AuraInputDataAsset) return;
 	
-	UAuraEnhancedInputComponent* AuraEnhancedInputComponent = CastChecked<UAuraEnhancedInputComponent>(InputComponent);
+	UAuraEnhancedInputComponent* AuraEnhancedInputComponent = Cast<UAuraEnhancedInputComponent>(InputComponent);
+	if (!AuraEnhancedInputComponent) return;
 	
 	AuraEnhancedInputComponent->BindNativeInputAction(AuraInputDataAsset,
-		AuraGameplayTags::Input_Move, ETriggerEvent::Triggered, this, &AAuraPlayerController::Move);
+		AuraGameplayTags::Input_Move, ETriggerEvent::Triggered, this, &ThisClass::Move);
 	
 	AuraEnhancedInputComponent->BindNativeInputAction(AuraInputDataAsset,
 		AuraGameplayTags::Input_ShiftKey, ETriggerEvent::Started, this, &ThisClass::ShiftKeyPressed);
@@ -91,18 +77,36 @@ void AAuraPlayerController::SetupInputComponent()
 	AuraEnhancedInputComponent->BindNativeInputAction(AuraInputDataAsset,
 		AuraGameplayTags::Input_ShiftKey, ETriggerEvent::Completed, this, &ThisClass::ShiftKeyReleased);
 	
+	AuraEnhancedInputComponent->BindNativeInputAction(AuraInputDataAsset,
+		AuraGameplayTags::Input_ShiftKey, ETriggerEvent::Canceled, this, &ThisClass::ShiftKeyReleased);
+	
 	AuraEnhancedInputComponent->BindAbilityInputAction(AuraInputDataAsset, this,
 		&ThisClass::AbilityInputPressed, &ThisClass::AbilityInputHeld, &ThisClass::AbilityInputReleased);
 }
+#pragma endregion
 
+#pragma region Ability System
+UAuraAbilitySystemComponent* AAuraPlayerController::GetAuraAbilitySystemComponent()
+{
+	if (!AuraAbilitySystemComponent)
+	{
+		AuraAbilitySystemComponent = Cast<UAuraAbilitySystemComponent>(
+			UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn<APawn>()));
+	}
+	return AuraAbilitySystemComponent;
+}
+#pragma endregion
+
+#pragma region Input
 void AAuraPlayerController::Move(const FInputActionValue& InputActionValue)
 {
-	const FVector2D InputAxisValue = InputActionValue.Get<FVector2D>();
-	const FRotator Rotation = GetControlRotation();
-	const FRotator YawRotation = FRotator(0.f, Rotation.Yaw, 0.f);
+	bAutoRunning = false;
 	
 	APawn* ControlledPawn = GetPawn<APawn>();
 	if (!ControlledPawn) return;
+	
+	const FVector2D InputAxisValue = InputActionValue.Get<FVector2D>();
+	const FRotator YawRotation(0.f, GetControlRotation().Yaw, 0.f);
 	
 	if (!FMath::IsNearlyZero(InputAxisValue.X))
 	{
@@ -133,6 +137,7 @@ void AAuraPlayerController::AbilityInputPressed(FGameplayTag InInputTag)
 	{
 		bTargeting = ThisHitResultActor != nullptr || bShiftKeyDown;
 		bAutoRunning = false;
+		PressTime = 0.f;
 	}
 }
 
@@ -182,7 +187,29 @@ void AAuraPlayerController::AbilityInputReleased(FGameplayTag InInputTag)
 		bAutoRunning = BuildAutoRunPath();
 	}
 }
+#pragma endregion
 
+#pragma region Cursor Trace
+void AAuraPlayerController::TraceUnderCursor()
+{
+	GetHitResultUnderCursor(ECC_Visibility, false, CursorHitResult);
+	
+	LastHitResultActor = ThisHitResultActor;
+	ThisHitResultActor = nullptr;
+	
+	if (CursorHitResult.IsValidBlockingHit())
+	{
+		ThisHitResultActor = CursorHitResult.GetActor();
+	}
+	
+	if (LastHitResultActor == ThisHitResultActor) return;
+	
+	if (LastHitResultActor) LastHitResultActor->UnhighlightEnemy();
+	if (ThisHitResultActor) ThisHitResultActor->HighlightEnemy();
+}
+#pragma endregion
+
+#pragma region Click To Move
 void AAuraPlayerController::ClickToRun()
 {
 	if (CursorHitResult.IsValidBlockingHit())
@@ -248,13 +275,4 @@ void AAuraPlayerController::AutoRun()
 		bAutoRunning = false;
 	}
 }
-
-UAuraAbilitySystemComponent* AAuraPlayerController::GetAuraAbilitySystemComponent()
-{
-	if (!AuraAbilitySystemComponent)
-	{
-		AuraAbilitySystemComponent = Cast<UAuraAbilitySystemComponent>(
-			UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn<APawn>()));
-	}
-	return AuraAbilitySystemComponent;
-}
+#pragma endregion

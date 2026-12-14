@@ -2,6 +2,7 @@
 
 #include "Data/AuraInputDataAsset.h"
 
+#pragma region Lookup
 UInputAction* UAuraInputDataAsset::FindNativeInputActionByTag(const FGameplayTag& InInputTag) const
 {
 	if (!InInputTag.IsValid()) return nullptr;
@@ -25,3 +26,4 @@ UInputAction* UAuraInputDataAsset::FindAbilityInputActionByTag(const FGameplayTa
 	}
 	return nullptr;
 }
+#pragma endregion

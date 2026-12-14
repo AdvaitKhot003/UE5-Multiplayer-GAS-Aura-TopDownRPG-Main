@@ -3,14 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameplayTagContainer.h"
 #include "GameFramework/PlayerController.h"
+#include "GameplayTagContainer.h"
 #include "AuraPlayerController.generated.h"
 
+class IEnemyInterface;
+class UAuraAbilitySystemComponent;
 class UAuraInputDataAsset;
 class USplineComponent;
-class UAuraAbilitySystemComponent;
-class IEnemyInterface;
 struct FInputActionValue;
 
 UCLASS()
@@ -21,20 +21,34 @@ class AURARPG_API AAuraPlayerController : public APlayerController
 public:
 	AAuraPlayerController();
 	
+#pragma region Overrides
 	virtual void PlayerTick(float DeltaTime) override;
+#pragma endregion
 	
 protected:
+#pragma region Overrides
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
+#pragma endregion
 	
 private:
-	UPROPERTY(EditDefaultsOnly, Category = "Aura|DataAsset")
-	TObjectPtr<UAuraInputDataAsset> AuraInputDataAsset;
+#pragma region Components
+	UPROPERTY(VisibleAnywhere, Category = "Aura|Movement")
+	TObjectPtr<USplineComponent> Spline;
+#pragma endregion
 	
-	UPROPERTY()
+#pragma region Ability System
+	UPROPERTY(Transient)
 	TObjectPtr<UAuraAbilitySystemComponent> AuraAbilitySystemComponent;
 	
 	UAuraAbilitySystemComponent* GetAuraAbilitySystemComponent();
+#pragma endregion
+	
+#pragma region Input
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|DataAsset")
+	TObjectPtr<UAuraInputDataAsset> AuraInputDataAsset;
+	
+	bool bShiftKeyDown = false;
 	
 	void Move(const FInputActionValue& InputActionValue);
 	
@@ -44,8 +58,9 @@ private:
 	void AbilityInputPressed(FGameplayTag InInputTag);
 	void AbilityInputHeld(FGameplayTag InInputTag);
 	void AbilityInputReleased(FGameplayTag InInputTag);
+#pragma endregion
 	
-	UPROPERTY(Transient)
+#pragma region Cursor Trace
 	FHitResult CursorHitResult;
 	
 	UPROPERTY(Transient)
@@ -55,31 +70,22 @@ private:
 	TScriptInterface<IEnemyInterface> ThisHitResultActor;
 	
 	void TraceUnderCursor();
-	void ClickToRun();
-	void AutoRun();
-	bool BuildAutoRunPath();
+#pragma endregion
 	
-	UPROPERTY(Transient)
-	FVector CachedDestination = FVector::ZeroVector;
-	
-	UPROPERTY(Transient)
-	bool bAutoRunning = false;
-	
-	UPROPERTY(Transient)
-	bool bTargeting = false;
-	
-	UPROPERTY(Transient)
-	bool bShiftKeyDown = false;
-	
-	UPROPERTY(Transient)
-	float PressTime = 0.f;
-	
+#pragma region Click To Move
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Movement")
 	float ShortPressThreshold = 0.3f;
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Movement")
 	float AutoRunAcceptanceRadius = 50.f;
 	
-	UPROPERTY(VisibleAnywhere, Category = "Aura|Movement")
-	TObjectPtr<USplineComponent> Spline;
+	FVector CachedDestination = FVector::ZeroVector;
+	bool bAutoRunning = false;
+	bool bTargeting = false;
+	float PressTime = 0.f;
+	
+	void ClickToRun();
+	bool BuildAutoRunPath();
+	void AutoRun();
+#pragma endregion
 };

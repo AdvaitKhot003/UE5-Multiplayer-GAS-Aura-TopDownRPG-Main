@@ -2,6 +2,7 @@
 
 #include "UI/WidgetController/AuraWidgetController.h"
 
+#pragma region Initialization
 void UAuraWidgetController::SetWidgetControllerParams(const FWidgetControllerParams& Params)
 {
 	PlayerController = Params.PlayerController;
@@ -19,3 +20,4 @@ void UAuraWidgetController::BindCallbackToDependencies()
 {
 	
 }
+#pragma endregion

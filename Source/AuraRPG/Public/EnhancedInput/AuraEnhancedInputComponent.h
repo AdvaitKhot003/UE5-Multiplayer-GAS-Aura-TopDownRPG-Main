@@ -5,15 +5,18 @@
 #include "CoreMinimal.h"
 #include "EnhancedInputComponent.h"
 #include "GameplayTagContainer.h"
+
 #include "Data/AuraInputDataAsset.h"
+
 #include "AuraEnhancedInputComponent.generated.h"
 
-UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
+UCLASS()
 class AURARPG_API UAuraEnhancedInputComponent : public UEnhancedInputComponent
 {
 	GENERATED_BODY()
 	
 public:
+#pragma region Input Binding
 	template<class UserObject, typename CallbackFunction>
 	void BindNativeInputAction(const UAuraInputDataAsset* InInputDataAsset, const FGameplayTag& InInputTag,
 		ETriggerEvent TriggerEvent, UserObject* Object, CallbackFunction Function);
@@ -21,13 +24,15 @@ public:
 	template<class UserObject, typename CallbackPressed, typename CallbackHeld, typename CallbackReleased>
 	void BindAbilityInputAction(const UAuraInputDataAsset* InInputDataAsset, UserObject* Object,
 		CallbackPressed PressedFunction, CallbackHeld HeldFunction, CallbackReleased ReleasedFunction);
+#pragma endregion
 };
 
+#pragma region Input Binding
 template <class UserObject, typename CallbackFunction>
 void UAuraEnhancedInputComponent::BindNativeInputAction(const UAuraInputDataAsset* InInputDataAsset,
 	const FGameplayTag& InInputTag, ETriggerEvent TriggerEvent, UserObject* Object, CallbackFunction Function)
 {
-	check(InInputDataAsset);
+	if (!InInputDataAsset || !Object) return;
 	
 	const UInputAction* InputAction = InInputDataAsset->FindNativeInputActionByTag(InInputTag);
 	if (!InputAction) return;
@@ -38,7 +43,7 @@ template <class UserObject, typename CallbackPressed, typename CallbackHeld, typ
 void UAuraEnhancedInputComponent::BindAbilityInputAction(const UAuraInputDataAsset* InInputDataAsset,
 	UserObject* Object, CallbackPressed PressedFunction, CallbackHeld HeldFunction, CallbackReleased ReleasedFunction)
 {
-	check(InInputDataAsset);
+	if (!InInputDataAsset || !Object) return;
 	
 	for (const FAuraInputAction& InputConfig : InInputDataAsset->AbilityInputActions)
 	{
@@ -50,3 +55,4 @@ void UAuraEnhancedInputComponent::BindAbilityInputAction(const UAuraInputDataAss
 		BindAction(InputConfig.InputAction, ETriggerEvent::Canceled,  Object, ReleasedFunction, InputConfig.InputTag);
 	}
 }
+#pragma endregion

@@ -1,9 +1,11 @@
 ﻿// No Copyright.
 
 #include "Player/AuraPlayerState.h"
+
+#include "Net/UnrealNetwork.h"
+
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/AuraAttributeSet.h"
-#include "Net/UnrealNetwork.h"
 
 AAuraPlayerState::AAuraPlayerState()
 {
@@ -16,19 +18,25 @@ AAuraPlayerState::AAuraPlayerState()
 	AttributeSet = CreateDefaultSubobject<UAuraAttributeSet>("AuraAttributeSet");
 }
 
-void AAuraPlayerState::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
+#pragma region Overrides
+void AAuraPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	
 	DOREPLIFETIME(AAuraPlayerState, PlayerLevel);
 }
+#pragma endregion
 
+#pragma region Ability System
 UAbilitySystemComponent* AAuraPlayerState::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;
 }
+#pragma endregion
 
+#pragma region Level
 void AAuraPlayerState::OnRep_PlayerLevel(int32 OldPlayerLevel)
 {
 	
 }
+#pragma endregion

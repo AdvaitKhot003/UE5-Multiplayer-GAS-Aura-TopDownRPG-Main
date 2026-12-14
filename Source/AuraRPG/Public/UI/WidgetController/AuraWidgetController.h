@@ -16,21 +16,21 @@ struct FWidgetControllerParams
 {
 	GENERATED_BODY()
 	
-	FWidgetControllerParams(){}
+	FWidgetControllerParams() = default;
 	
 	FWidgetControllerParams(APlayerController* PC, APlayerState* PS, UAbilitySystemComponent* ASC, UAttributeSet* AS)
 		: PlayerController(PC), PlayerState(PS), AbilitySystemComponent(ASC), AttributeSet(AS) {}
 	
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Category = "Aura|WidgetController")
 	TObjectPtr<APlayerController> PlayerController = nullptr;
 	
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Category = "Aura|WidgetController")
 	TObjectPtr<APlayerState> PlayerState = nullptr;
 	
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Category = "Aura|WidgetController")
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent = nullptr;
 	
-	UPROPERTY(BlueprintReadWrite)
+	UPROPERTY(BlueprintReadWrite, Category = "Aura|WidgetController")
 	TObjectPtr<UAttributeSet> AttributeSet = nullptr;
 };
 
@@ -40,16 +40,19 @@ class AURARPG_API UAuraWidgetController : public UObject
 	GENERATED_BODY()
 	
 public:
-	UFUNCTION(BlueprintCallable)
+#pragma region Initialization
+	UFUNCTION(BlueprintCallable, Category = "Aura|WidgetController")
 	void SetWidgetControllerParams(const FWidgetControllerParams& Params);
 	
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(BlueprintCallable, Category = "Aura|WidgetController")
 	virtual void BroadcastInitialValues();
 	
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(BlueprintCallable, Category = "Aura|WidgetController")
 	virtual void BindCallbackToDependencies();
+#pragma endregion
 	
 protected:
+#pragma region Controller Data
 	UPROPERTY(BlueprintReadOnly, Category = "Aura|WidgetController")
 	TObjectPtr<APlayerController> PlayerController;
 	
@@ -61,4 +64,5 @@ protected:
 	
 	UPROPERTY(BlueprintReadOnly, Category = "Aura|WidgetController")
 	TObjectPtr<UAttributeSet> AttributeSet;
+#pragma endregion
 };

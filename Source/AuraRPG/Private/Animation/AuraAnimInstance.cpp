@@ -1,9 +1,12 @@
 ﻿// No Copyright.
 
 #include "Animation/AuraAnimInstance.h"
-#include "Character/AuraCharacterBase.h"
+
 #include "GameFramework/CharacterMovementComponent.h"
 
+#include "Character/AuraCharacterBase.h"
+
+#pragma region Overrides
 void UAuraAnimInstance::NativeInitializeAnimation()
 {
 	Super::NativeInitializeAnimation();
@@ -31,3 +34,4 @@ void UAuraAnimInstance::NativeThreadSafeUpdateAnimation(float DeltaSeconds)
 	GroundSpeed = CachedGroundSpeed;
 	bHasAcceleration = bCachedHasAcceleration;
 }
+#pragma endregion

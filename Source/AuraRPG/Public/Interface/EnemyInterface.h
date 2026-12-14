@@ -6,7 +6,7 @@
 #include "UObject/Interface.h"
 #include "EnemyInterface.generated.h"
 
-UINTERFACE()
+UINTERFACE(MinimalAPI)
 class UEnemyInterface : public UInterface
 {
 	GENERATED_BODY()
@@ -15,8 +15,10 @@ class UEnemyInterface : public UInterface
 class AURARPG_API IEnemyInterface
 {
 	GENERATED_BODY()
-
+	
 public:
+#pragma region Highlighting
 	virtual void HighlightEnemy() = 0;
 	virtual void UnhighlightEnemy() = 0;
+#pragma endregion
 };

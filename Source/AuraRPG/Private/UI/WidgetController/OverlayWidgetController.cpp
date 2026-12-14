@@ -1,8 +1,11 @@
 ﻿// No Copyright.
 
 #include "UI/WidgetController/OverlayWidgetController.h"
-#include "AbilitySystem/AuraAbilitySystemComponent.h"
 
+#include "AbilitySystem/AuraAbilitySystemComponent.h"
+#include "AbilitySystem/AuraAttributeSet.h"
+
+#pragma region Overrides
 void UOverlayWidgetController::BroadcastInitialValues()
 {
 	const UAuraAttributeSet* AuraAttributeSet = Cast<UAuraAttributeSet>(AttributeSet);
@@ -21,8 +24,8 @@ void UOverlayWidgetController::BindCallbackToDependencies()
 	
 	for (const auto& Pair : AuraAttributeSet->TagsToAttributes)
 	{
-		AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddLambda(
-			[this, AttributeTag = Pair.Key](const FOnAttributeChangeData& Data){
+		AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddWeakLambda(
+			this, [this, AttributeTag = Pair.Key](const FOnAttributeChangeData& Data){
 				OnAttributeValueChangeDelegate.Broadcast(AttributeTag, Data.NewValue);
 		});
 	}
@@ -31,7 +34,9 @@ void UOverlayWidgetController::BindCallbackToDependencies()
 	if (!AuraAbilitySystemComp) return;
 	AuraAbilitySystemComp->GameplayEffectAssetTagsDelegate.AddUObject(this, &ThisClass::GameplayEffectAssetTagsReceived);
 }
+#pragma endregion
 
+#pragma region UI Messages
 void UOverlayWidgetController::GameplayEffectAssetTagsReceived(const FGameplayTagContainer& AssetTags) const
 {
 	if (AssetTags.IsEmpty()) return;
@@ -47,3 +52,4 @@ void UOverlayWidgetController::GameplayEffectAssetTagsReceived(const FGameplayTa
 		UIMessageWidgetRowDelegate.Broadcast(*Row);
 	}
 }
+#pragma endregion

@@ -14,13 +14,17 @@ class AURARPG_API AAuraGameModeBase : public AGameModeBase
 	GENERATED_BODY()
 	
 public:
-	FORCEINLINE const UCharacterClassInfoDataAsset* GetEnemyClassInfo() const { return EnemyClassInfo; }
-	FORCEINLINE const UCharacterClassInfoDataAsset* GetPlayerClassInfo() const { return PlayerClassInfo; }
+#pragma region Character Class Defaults
+	const UCharacterClassInfoDataAsset* GetEnemyClassInfo() const { return EnemyClassInfo; }
+	const UCharacterClassInfoDataAsset* GetPlayerClassInfo() const { return PlayerClassInfo; }
+#pragma endregion
 	
 private:
+#pragma region Character Class Defaults
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|CharacterClassDefaults")
 	TObjectPtr<UCharacterClassInfoDataAsset> EnemyClassInfo;
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|CharacterClassDefaults")
 	TObjectPtr<UCharacterClassInfoDataAsset> PlayerClassInfo;
+#pragma endregion
 };

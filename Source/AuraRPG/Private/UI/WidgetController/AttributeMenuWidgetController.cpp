@@ -1,40 +1,44 @@
 ﻿// No Copyright.
 
 #include "UI/WidgetController/AttributeMenuWidgetController.h"
+
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "Data/AuraAttributeInfoDataAsset.h"
 
+#pragma region Overrides
 void UAttributeMenuWidgetController::BroadcastInitialValues()
 {
-	check(AttributeInfoDataAsset);
-	
 	const UAuraAttributeSet* AuraAttributeSet = Cast<UAuraAttributeSet>(AttributeSet);
-	if (!AuraAttributeSet) return;
+	if (!AuraAttributeSet || !AttributeInfoDataAsset) return;
 	
 	for (const auto& Pair : AuraAttributeSet->TagsToAttributes)
 	{
-		FAuraAttributeInfo AttributeInfo = AttributeInfoDataAsset->FindAttributeInfoByTag(Pair.Key);
-		AttributeInfo.AttributeValue = Pair.Value().GetNumericValue(AuraAttributeSet);
-		OnAttributeInfoChangeDelegate.Broadcast(AttributeInfo);
+		BroadcastAttributeInfo(Pair.Key, Pair.Value().GetNumericValue(AuraAttributeSet));
 	}
 }
 
 void UAttributeMenuWidgetController::BindCallbackToDependencies()
 {
-	check(AttributeInfoDataAsset);
-	
 	const UAuraAttributeSet* AuraAttributeSet = Cast<UAuraAttributeSet>(AttributeSet);
-	if (!AuraAttributeSet || !AbilitySystemComponent) return;
+	if (!AuraAttributeSet || !AbilitySystemComponent || !AttributeInfoDataAsset) return;
 	
 	for (const auto& Pair : AuraAttributeSet->TagsToAttributes)
 	{
-		AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddLambda(
-			[this, AttributeTag = Pair.Key](const FOnAttributeChangeData& Data)
-			{
-				FAuraAttributeInfo AttributeInfo = AttributeInfoDataAsset->FindAttributeInfoByTag(AttributeTag);
-				AttributeInfo.AttributeValue = Data.NewValue;
-				OnAttributeInfoChangeDelegate.Broadcast(AttributeInfo);
-			}
-		);
+		AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddWeakLambda(
+			this, [this, AttributeTag = Pair.Key](const FOnAttributeChangeData& Data){
+				BroadcastAttributeInfo(AttributeTag, Data.NewValue);
+		});
 	}
 }
+#pragma endregion
+
+#pragma region Attribute Data
+void UAttributeMenuWidgetController::BroadcastAttributeInfo(const FGameplayTag& AttributeTag, float NewValue) const
+{
+	if (!AttributeInfoDataAsset) return;
+	
+	FAuraAttributeInfo AttributeInfo = AttributeInfoDataAsset->FindAttributeInfoByTag(AttributeTag);
+	AttributeInfo.AttributeValue = NewValue;
+	OnAttributeInfoChangeDelegate.Broadcast(AttributeInfo);
+}
+#pragma endregion

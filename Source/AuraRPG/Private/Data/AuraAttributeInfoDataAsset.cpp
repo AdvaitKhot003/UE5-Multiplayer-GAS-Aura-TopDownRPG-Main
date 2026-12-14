@@ -2,6 +2,7 @@
 
 #include "Data/AuraAttributeInfoDataAsset.h"
 
+#pragma region Lookup
 FAuraAttributeInfo UAuraAttributeInfoDataAsset::FindAttributeInfoByTag(const FGameplayTag& InAttributeTag) const
 {
 	if (!InAttributeTag.IsValid()) return FAuraAttributeInfo();
@@ -13,3 +14,4 @@ FAuraAttributeInfo UAuraAttributeInfoDataAsset::FindAttributeInfoByTag(const FGa
 	}
 	return FAuraAttributeInfo();
 }
+#pragma endregion
