@@ -1,21 +1,31 @@
 ﻿// No Copyright.
 
 #include "UI/UserWidget/ProgressBar/ProgressBarWidget.h"
+
 #include "Components/ProgressBar.h"
 
+#pragma region Attribute Updates
+void UProgressBarWidget::AttributeValueChangeReceived(const FGameplayTag& Tag, float Value)
+{
+	if (Tag.MatchesTagExact(AttributeTag)) SetPercentValue(Value);
+	else if (Tag.MatchesTagExact(MaxAttributeTag)) SetPercentMaxValue(Value);
+}
+#pragma endregion
+
+#pragma region Overrides
 void UProgressBarWidget::NativePreConstruct()
 {
 	Super::NativePreConstruct();
 	
-	if (!ProgressBar_Basic || !ProgressBar_Ghost) return;
+	if (!ProgressBar_Main || !ProgressBar_Ghost) return;
 	
-	FProgressBarStyle GlobeBarStyle;
-	GlobeBarStyle.SetBackgroundImage(FSlateNoResource());
-	GlobeBarStyle.SetFillImage(BasicBarFillBrush);
-	GlobeBarStyle.SetMarqueeImage(FSlateNoResource());
-	ProgressBar_Basic->SetWidgetStyle(GlobeBarStyle);
+	FProgressBarStyle MainBarStyle;
+	MainBarStyle.SetBackgroundImage(FSlateNoResource());
+	MainBarStyle.SetFillImage(MainBarFillBrush);
+	MainBarStyle.SetMarqueeImage(FSlateNoResource());
+	ProgressBar_Main->SetWidgetStyle(MainBarStyle);
 	
-	ProgressBar_Basic->SetFillColorAndOpacity(bUseDynamicColor ? HighPercentColor : DefaultPercentColor);
+	ProgressBar_Main->SetFillColorAndOpacity(bUseDynamicColor ? HighPercentColor : DefaultPercentColor);
 	
 	FProgressBarStyle GhostBarStyle;
 	GhostBarStyle.SetBackgroundImage(FSlateNoResource());
@@ -33,16 +43,24 @@ void UProgressBarWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 	const float GhostPercentCurrent = ProgressBar_Ghost->GetPercent();
 	if (FMath::IsNearlyEqual(GhostPercentCurrent, GhostPercentTarget)) return;
 	
-	const float GhostPercentNext = FMath::FInterpTo(GhostPercentCurrent, GhostPercentTarget, InDeltaTime, GhostInterpSpeed);
+	const float GhostPercentNext = FMath::FInterpTo(
+		GhostPercentCurrent, GhostPercentTarget, InDeltaTime, GhostInterpSpeed);
+	
 	SetProgressBarGhostPercent(GhostPercentNext);
 }
 
-void UProgressBarWidget::AttributeValueChangeReceived(const FGameplayTag& Tag, float Value)
+void UProgressBarWidget::NativeDestruct()
 {
-	if (Tag.MatchesTagExact(AttributeTag)) SetPercentValue(Value);
-	else if (Tag.MatchesTagExact(MaxAttributeTag)) SetPercentMaxValue(Value);
+	if (const UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(ProgressBarTimerHandle);
+	}
+	
+	Super::NativeDestruct();
 }
+#pragma endregion
 
+#pragma region Progress Bar
 void UProgressBarWidget::SetPercentValue(float NewValue)
 {
 	PercentValue = NewValue;
@@ -65,8 +83,8 @@ void UProgressBarWidget::UpdatePercent()
 
 void UProgressBarWidget::SetProgressBarPercent(float Percent)
 {
-	if (!ProgressBar_Basic) return;
-	ProgressBar_Basic->SetPercent(Percent);
+	if (!ProgressBar_Main) return;
+	ProgressBar_Main->SetPercent(Percent);
 	UpdateProgressBarColor(Percent);
 	
 	if (!bHasReceivedInitialValue)
@@ -91,19 +109,19 @@ void UProgressBarWidget::SetProgressBarPercent(float Percent)
 	GhostPercentTarget = ProgressBar_Ghost ? ProgressBar_Ghost->GetPercent() : Percent;
 	
 	FTimerDelegate TimerDelegate;
-	TimerDelegate.BindUObject(this, &UProgressBarWidget::OnProgressBarGlobePercentSet, Percent);
+	TimerDelegate.BindUObject(this, &ThisClass::OnProgressBarPercentSet, Percent);
 	
 	World->GetTimerManager().SetTimer(ProgressBarTimerHandle, TimerDelegate, GhostTargetDelay, false);
 }
 
-void UProgressBarWidget::OnProgressBarGlobePercentSet(float Percent)
+void UProgressBarWidget::OnProgressBarPercentSet(float Percent)
 {
 	GhostPercentTarget = Percent;
 }
 
 void UProgressBarWidget::UpdateProgressBarColor(float Percent) const
 {
-	if (!bUseDynamicColor || !ProgressBar_Basic) return;
+	if (!bUseDynamicColor || !ProgressBar_Main) return;
 	
 	FLinearColor TargetColor;
 	
@@ -122,7 +140,7 @@ void UProgressBarWidget::UpdateProgressBarColor(float Percent) const
 		TargetColor = LowPercentColor;
 	}
 	
-	ProgressBar_Basic->SetFillColorAndOpacity(TargetColor);
+	ProgressBar_Main->SetFillColorAndOpacity(TargetColor);
 }
 
 void UProgressBarWidget::SetProgressBarGhostPercent(float Percent) const
@@ -130,3 +148,4 @@ void UProgressBarWidget::SetProgressBarGhostPercent(float Percent) const
 	if (!ProgressBar_Ghost) return;
 	ProgressBar_Ghost->SetPercent(Percent);
 }
+#pragma endregion

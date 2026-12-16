@@ -15,56 +15,28 @@ class AURARPG_API UProgressBarWidget : public UAuraSizeBoxWidget
 	GENERATED_BODY()
 	
 public:
+#pragma region Attribute Updates
 	void AttributeValueChangeReceived(const FGameplayTag& Tag, float Value);
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|BasicProgressBar")
-	FSlateBrush BasicBarFillBrush;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|GhostProgressBar")
-	FSlateBrush GhostBarFillBrush;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|GhostProgressBar")
-	float GhostTargetDelay = 0.5f;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|GhostProgressBar")
-	float GhostInterpSpeed = 1.f;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|BasicProgressBar")
-	bool bUseDynamicColor = false;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|BasicProgressBar",
-		meta = (EditCondition = "!bUseDynamicColor"))
-	FLinearColor DefaultPercentColor = FLinearColor::White;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|BasicProgressBar",
-		meta = (EditCondition = "bUseDynamicColor"))
-	FLinearColor HighPercentColor = FLinearColor::Green;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|BasicProgressBar",
-		meta = (EditCondition = "bUseDynamicColor"))
-	FLinearColor MidPercentColor = FLinearColor::Yellow;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|BasicProgressBar",
-		meta = (EditCondition = "bUseDynamicColor"))
-	FLinearColor LowPercentColor = FLinearColor::Red;
+#pragma endregion
 	
 protected:
+#pragma region Overrides
 	virtual void NativePreConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
-	
-	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UProgressBar> ProgressBar_Basic;
-	
-	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UProgressBar> ProgressBar_Ghost;
-	
-	UPROPERTY(EditAnywhere, Category = "Aura|Attributes", meta = (Categories = "Attribute"))
-	FGameplayTag AttributeTag;
-	
-	UPROPERTY(EditAnywhere, Category = "Aura|Attributes", meta = (Categories = "Attribute"))
-	FGameplayTag MaxAttributeTag;
+	virtual void NativeDestruct() override;
+#pragma endregion
 	
 private:
+#pragma region Progress Bar
+	void SetPercentValue(float NewValue);
+	void SetPercentMaxValue(float NewValue);
+	void UpdatePercent();
+	
+	void SetProgressBarPercent(float Percent);
+	void OnProgressBarPercentSet(float Percent);
+	void UpdateProgressBarColor(float Percent) const;
+	void SetProgressBarGhostPercent(float Percent) const;
+	
 	float PercentValue = 0.f;
 	float PercentMaxValue = 0.f;
 	float GhostPercentTarget = 0.f;
@@ -74,14 +46,56 @@ private:
 	bool bHasReceivedInitialValue = false;
 	
 	FTimerHandle ProgressBarTimerHandle;
+#pragma endregion
 	
-	void SetProgressBarPercent(float Percent);
-	void OnProgressBarGlobePercentSet(float Percent);
-	void UpdateProgressBarColor(float Percent) const;
+#pragma region Attribute Configuration
+	UPROPERTY(EditAnywhere, Category = "Aura|Attributes", meta = (Categories = "Attribute"))
+	FGameplayTag AttributeTag;
 	
-	void SetPercentValue(float NewValue);
-	void SetPercentMaxValue(float NewValue);
-	void UpdatePercent();
+	UPROPERTY(EditAnywhere, Category = "Aura|Attributes", meta = (Categories = "Attribute"))
+	FGameplayTag MaxAttributeTag;
+#pragma endregion
 	
-	void SetProgressBarGhostPercent(float Percent) const;
+#pragma region Main Progress Bar Configuration
+	UPROPERTY(EditAnywhere, Category = "Aura|MainProgressBar")
+	FSlateBrush MainBarFillBrush;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|MainProgressBar")
+	bool bUseDynamicColor = false;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|MainProgressBar",
+		meta = (EditCondition = "!bUseDynamicColor"))
+	FLinearColor DefaultPercentColor = FLinearColor::White;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|MainProgressBar",
+		meta = (EditCondition = "bUseDynamicColor"))
+	FLinearColor HighPercentColor = FLinearColor::Green;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|MainProgressBar",
+		meta = (EditCondition = "bUseDynamicColor"))
+	FLinearColor MidPercentColor = FLinearColor::Yellow;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|MainProgressBar",
+		meta = (EditCondition = "bUseDynamicColor"))
+	FLinearColor LowPercentColor = FLinearColor::Red;
+#pragma endregion
+	
+#pragma region Ghost Progress Bar Configuration
+	UPROPERTY(EditAnywhere, Category = "Aura|GhostProgressBar")
+	FSlateBrush GhostBarFillBrush;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|GhostProgressBar")
+	float GhostTargetDelay = 0.5f;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|GhostProgressBar")
+	float GhostInterpSpeed = 1.f;
+#pragma endregion
+	
+#pragma region Bound Widgets
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UProgressBar> ProgressBar_Main;
+	
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UProgressBar> ProgressBar_Ghost;
+#pragma endregion
 };

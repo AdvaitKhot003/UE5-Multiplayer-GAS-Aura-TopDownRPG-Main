@@ -1,37 +1,24 @@
 ﻿// No Copyright.
 
 #include "UI/UserWidget/Overlay/Message/MessageWidget.h"
+
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 
-void UMessageWidget::NativePreConstruct()
-{
-	Super::NativePreConstruct();
-}
-
-void UMessageWidget::NativeConstruct()
-{
-	Super::NativeConstruct();
-	
-	if (!MessageAnimation) return;
-	
-	FWidgetAnimationDynamicEvent FinishedEvent;
-	FinishedEvent.BindDynamic(this, &UMessageWidget::OnMessageAnimationFinished);
-	BindToAnimationFinished(MessageAnimation, FinishedEvent);
-	
-	PlayAnimation(MessageAnimation);
-}
-
-void UMessageWidget::OnMessageAnimationFinished()
-{
-	RemoveFromParent();
-}
-
+#pragma region Message
 void UMessageWidget::SetMessageIconAndText(UTexture2D* MessageIcon, const FText& MessageText) const
 {
-	if (Image_MessageIcon && MessageIcon)
+	if (Image_MessageIcon)
 	{
-		Image_MessageIcon->SetBrushFromTexture(MessageIcon);
+		if (MessageIcon)
+		{
+			Image_MessageIcon->SetBrushFromTexture(MessageIcon);
+			Image_MessageIcon->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		}
+		else
+		{
+			Image_MessageIcon->SetVisibility(ESlateVisibility::Collapsed);
+		}
 	}
 	
 	if (Text_Message && !MessageText.IsEmpty())
@@ -39,3 +26,32 @@ void UMessageWidget::SetMessageIconAndText(UTexture2D* MessageIcon, const FText&
 		Text_Message->SetText(MessageText);
 	}
 }
+#pragma endregion
+
+#pragma region Overrides
+void UMessageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	
+	if (!MessageAnimation) return;
+	
+	FWidgetAnimationDynamicEvent FinishedEvent;
+	FinishedEvent.BindDynamic(this, &ThisClass::OnMessageAnimationFinished);
+	BindToAnimationFinished(MessageAnimation, FinishedEvent);
+}
+
+void UMessageWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+	
+	if (!MessageAnimation) return;
+	PlayAnimation(MessageAnimation);
+}
+#pragma endregion
+
+#pragma region Callbacks
+void UMessageWidget::OnMessageAnimationFinished()
+{
+	RemoveFromParent();
+}
+#pragma endregion

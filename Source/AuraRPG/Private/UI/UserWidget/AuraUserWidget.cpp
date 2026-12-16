@@ -2,6 +2,7 @@
 
 #include "UI/UserWidget/AuraUserWidget.h"
 
+#pragma region Widget Controller
 void UAuraUserWidget::SetWidgetController(UObject* InWidgetController)
 {
 	if (!InWidgetController) return;
@@ -14,3 +15,4 @@ void UAuraUserWidget::WidgetControllerSet_Implementation()
 {
 	
 }
+#pragma endregion

@@ -15,23 +15,32 @@ class AURARPG_API UValueWidget : public UAuraSizeBoxWidget
 	GENERATED_BODY()
 	
 public:
+#pragma region Attribute Value
 	void SetAttributeValue(float AttributeValue) const;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Value")
-	FSlateBrush BackgroundBrush;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|Value")
-	FSlateBrush FrameBrush;
+#pragma endregion
 	
 protected:
+#pragma region Overrides
 	virtual void NativePreConstruct() override;
+#pragma endregion
 	
-	UPROPERTY(meta=(BindWidget))
+private:
+#pragma region Configuration
+	UPROPERTY(EditAnywhere, Category = "Aura|Value")
+	FSlateBrush BackgroundBrush;
+	
+	UPROPERTY(EditAnywhere, Category = "Aura|Value")
+	FSlateBrush FrameBrush;
+#pragma endregion
+	
+#pragma region Bound Widgets
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> Image_Background;
 	
-	UPROPERTY(meta=(BindWidget))
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> Image_Frame;
 	
-	UPROPERTY(meta=(BindWidget))
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> TextBlock_Value;
+#pragma endregion
 };

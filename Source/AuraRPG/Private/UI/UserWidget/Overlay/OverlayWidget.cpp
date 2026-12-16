@@ -1,44 +1,55 @@
 ﻿// No Copyright.
 
 #include "UI/UserWidget/Overlay/OverlayWidget.h"
+
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "UI/UserWidget/AttributeMenu/AttributeMenuWidget.h"
+#include "UI/UserWidget/Button/ButtonWidget.h"
+#include "UI/UserWidget/Overlay/Message/MessageWidget.h"
 #include "UI/UserWidget/ProgressBar/GlobeProgressBarWidget.h"
 #include "UI/WidgetController/OverlayWidgetController.h"
-#include "UI/UserWidget/Overlay/Message/MessageWidget.h"
-#include "Blueprint/WidgetLayoutLibrary.h"
-#include "UI/UserWidget/Button/ButtonWidget.h"
-#include "UI/UserWidget/AttributeMenu/AttributeMenuWidget.h"
 
-void UOverlayWidget::NativePreConstruct()
-{
-	Super::NativePreConstruct();
-}
-
+#pragma region Overrides
 void UOverlayWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	
-	if (AttributeMenuButtonWidget)
-	{
-		AttributeMenuButtonWidget->OnButtonClicked.AddUObject(this, &UOverlayWidget::OnAttributeMenuButtonClicked);
-	}
+	if (!AttributeMenuButtonWidget) return;
+	AttributeMenuButtonWidget->OnButtonClicked.AddUObject(this, &ThisClass::OnAttributeMenuButtonClicked);
 }
 
+void UOverlayWidget::WidgetControllerSet_Implementation()
+{
+	if (!WidgetController) return;
+	
+	OverlayWidgetController = Cast<UOverlayWidgetController>(WidgetController);
+	if (!OverlayWidgetController || !HealthGlobeWidget || !ManaGlobeWidget) return;
+	
+	HealthGlobeWidget->SetWidgetController(OverlayWidgetController);
+	ManaGlobeWidget->SetWidgetController(OverlayWidgetController);
+	
+	OverlayWidgetController->UIMessageWidgetRowDelegate.AddUObject(this, &ThisClass::UIMessageWidgetRowReceived);
+}
+#pragma endregion
+
+#pragma region Attribute Menu
 void UOverlayWidget::OnAttributeMenuButtonClicked()
 {
-	check(AttributeMenuWidgetClass);
+	if (!AttributeMenuWidgetClass) return;
 	
 	if (!AttributeMenuWidget)
 	{
 		AttributeMenuWidget = CreateWidget<UAttributeMenuWidget>(GetOwningPlayer(), AttributeMenuWidgetClass);
 		if (!AttributeMenuWidget) return;
-		AttributeMenuWidget->OnAttributeMenuClosed.AddUObject(this, &UOverlayWidget::OnAttributeMenuClosed);
+		
+		AttributeMenuWidget->OnAttributeMenuClosed.AddUObject(this, &ThisClass::OnAttributeMenuClosed);
 		AttributeMenuWidget->SetPadding(AttributeMenuPadding);
 	}
 	
-	if (AttributeMenuWidget && !AttributeMenuWidget->IsInViewport())
+	if (!AttributeMenuWidget->IsInViewport())
 	{
 		AttributeMenuWidget->AddToViewport();
-		AttributeMenuButtonWidget->SetIsEnabled(false);
+		if (AttributeMenuButtonWidget) AttributeMenuButtonWidget->SetIsEnabled(false);
 	}
 }
 
@@ -47,22 +58,10 @@ void UOverlayWidget::OnAttributeMenuClosed() const
 	if (!AttributeMenuButtonWidget) return;
 	AttributeMenuButtonWidget->SetIsEnabled(true);
 }
+#pragma endregion
 
-void UOverlayWidget::WidgetControllerSet_Implementation()
-{
-	if (!WidgetController) return;
-	
-	OverlayWidgetController = Cast<UOverlayWidgetController>(WidgetController);
-	if (!OverlayWidgetController) return;
-	
-	if (!HealthGlobeWidget || !ManaGlobeWidget) return;
-	HealthGlobeWidget->SetWidgetController(OverlayWidgetController);
-	ManaGlobeWidget->SetWidgetController(OverlayWidgetController);
-	
-	OverlayWidgetController->UIMessageWidgetRowDelegate.AddUObject(this, &UOverlayWidget::UIMessageWidgetRowReceived);
-}
-
-void UOverlayWidget::UIMessageWidgetRowReceived( const FUIMessageWidgetRow& Row) const
+#pragma region UI Messages
+void UOverlayWidget::UIMessageWidgetRowReceived(const FUIMessageWidgetRow& Row) const
 {
 	if (!Row.MessageWidget) return;
 	
@@ -77,3 +76,4 @@ void UOverlayWidget::UIMessageWidgetRowReceived( const FUIMessageWidgetRow& Row)
 	
 	MessageWidget->AddToViewport();
 }
+#pragma endregion

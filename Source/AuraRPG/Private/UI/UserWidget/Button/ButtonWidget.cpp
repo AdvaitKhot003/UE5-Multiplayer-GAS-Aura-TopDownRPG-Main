@@ -1,10 +1,12 @@
 ﻿// No Copyright.
 
 #include "UI/UserWidget/Button/ButtonWidget.h"
+
+#include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
-#include "Components/Button.h"
 
+#pragma region Overrides
 void UButtonWidget::NativePreConstruct()
 {
 	Super::NativePreConstruct();
@@ -16,7 +18,7 @@ void UButtonWidget::NativePreConstruct()
 	TextBlock_Button->SetText(ButtonText);
 	TextBlock_Button->SetFont(FontStyle);
 	
-	FButtonStyle ButtonStyle;
+	FButtonStyle ButtonStyle = Button_Default->GetStyle();
 	ButtonStyle.SetNormal(ButtonNormalBrush);
 	ButtonStyle.SetHovered(ButtonHoveredBrush);
 	ButtonStyle.SetPressed(ButtonPressedBrush);
@@ -29,10 +31,13 @@ void UButtonWidget::NativeOnInitialized()
 	Super::NativeOnInitialized();
 	
 	if (!Button_Default) return;
-	Button_Default->OnClicked.AddDynamic(this, &UButtonWidget::HandleButtonClicked);
+	Button_Default->OnClicked.AddDynamic(this, &ThisClass::HandleButtonClicked);
 }
+#pragma endregion
 
+#pragma region Callbacks
 void UButtonWidget::HandleButtonClicked() const
 {
 	OnButtonClicked.Broadcast();
 }
+#pragma endregion

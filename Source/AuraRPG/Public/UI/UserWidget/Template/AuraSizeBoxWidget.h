@@ -13,16 +13,22 @@ class AURARPG_API UAuraSizeBoxWidget : public UAuraUserWidget
 {
 	GENERATED_BODY()
 	
-public:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|SizeBox")
+protected:
+#pragma region Overrides
+	virtual void NativePreConstruct() override;
+#pragma endregion
+	
+private:
+#pragma region SizeBox Configuration
+	UPROPERTY(EditAnywhere, Category = "Aura|SizeBox")
 	float SizeBoxWidth = 100.f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aura|SizeBox")
+	UPROPERTY(EditAnywhere, Category = "Aura|SizeBox")
 	float SizeBoxHeight = 100.f;
+#pragma endregion
 	
-protected:
-	virtual void NativePreConstruct() override;
-	
-	UPROPERTY(meta=(BindWidget))
+#pragma region Bound Widgets
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<USizeBox> SizeBox_Root;
+#pragma endregion
 };

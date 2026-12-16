@@ -3,44 +3,28 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameplayTagContainer.h"
-#include "UI/UserWidget/Template/AuraSizeBoxWidget.h"
+#include "UI/UserWidget/AttributeMenu/TextValueRowWidget.h"
 #include "TextValueButtonRowWidget.generated.h"
 
-class UTextBlock;
-class UValueWidget;
 class UButtonWidget;
-class UAttributeMenuWidgetController;
-struct FAuraAttributeInfo;
 
 UCLASS()
-class AURARPG_API UTextValueButtonRowWidget : public UAuraSizeBoxWidget
+class AURARPG_API UTextValueButtonRowWidget : public UTextValueRowWidget
 {
 	GENERATED_BODY()
 	
-public:
-	virtual void WidgetControllerSet_Implementation() override;
-	
 protected:
-	virtual void NativePreConstruct() override;
+#pragma region Overrides
 	virtual void NativeOnInitialized() override;
-	
-	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UTextBlock> TextBlock_Attribute;
-	
-	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UValueWidget> ValueWidget;
-	
-	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UButtonWidget> ButtonWidget;
-	
-	UPROPERTY(BlueprintReadOnly, Category = "Aura|TextValueButtonRow")
-	TObjectPtr<UAttributeMenuWidgetController> AttributeMenuWidgetController;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aura|TextValueButtonRow", meta = (Categories = "Attribute"))
-	FGameplayTag AttributeTag;
+#pragma endregion
 	
 private:
-	void AttributeInfoChangeReceived(const FAuraAttributeInfo& AttributeInfo) const;
-	void SetAttributeNameAndValue(const FText& AttributeName, float AttributeValue) const;
+#pragma region Callbacks
+	void OnAddButtonClicked();
+#pragma endregion
+	
+#pragma region Bound Widgets
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UButtonWidget> AddButtonWidget;
+#pragma endregion
 };

@@ -12,15 +12,19 @@ class AURARPG_API UAuraUserWidget : public UUserWidget
 	GENERATED_BODY()
 	
 public:
-	UFUNCTION(BlueprintCallable)
+#pragma region Widget Controller
+	UFUNCTION(BlueprintCallable, Category = "Aura|UserWidget")
 	void SetWidgetController(UObject* InWidgetController);
 	
 	UObject* GetWidgetController() const { return WidgetController; }
-	
-	UFUNCTION(BlueprintNativeEvent)
-	void WidgetControllerSet();
+#pragma endregion
 	
 protected:
+#pragma region Widget Controller
+	UFUNCTION(BlueprintNativeEvent, Category = "Aura|UserWidget")
+	void WidgetControllerSet();
+	
 	UPROPERTY(BlueprintReadOnly, Category = "Aura|UserWidget")
 	TObjectPtr<UObject> WidgetController;
+#pragma endregion
 };

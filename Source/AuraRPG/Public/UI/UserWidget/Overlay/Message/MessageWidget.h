@@ -3,34 +3,46 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/UserWidget/Template/AuraHorizontalBoxWidget.h"
+#include "UI/UserWidget/Template/AuraSizeBoxWidget.h"
 #include "MessageWidget.generated.h"
 
 class UImage;
 class UTextBlock;
+class UTexture2D;
+class UWidgetAnimation;
 
 UCLASS()
-class AURARPG_API UMessageWidget : public UAuraHorizontalBoxWidget
+class AURARPG_API UMessageWidget : public UAuraUserWidget
 {
 	GENERATED_BODY()
 	
 public:
+#pragma region Message
 	void SetMessageIconAndText(UTexture2D* MessageIcon, const FText& MessageText) const;
+#pragma endregion
 	
 protected:
-	virtual void NativePreConstruct() override;
+#pragma region Overrides
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
-	
-	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UImage> Image_MessageIcon;
-	
-	UPROPERTY(meta=(BindWidget))
-	TObjectPtr<UTextBlock> Text_Message;
-	
-	UPROPERTY(Transient, meta=(BindWidgetAnim))
-	TObjectPtr<UWidgetAnimation> MessageAnimation;
+#pragma endregion
 	
 private:
+#pragma region Callbacks
 	UFUNCTION()
 	void OnMessageAnimationFinished();
+#pragma endregion
+	
+#pragma region Bound Widgets
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UImage> Image_MessageIcon;
+	
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Text_Message;
+#pragma endregion
+	
+#pragma region Bound Animations
+	UPROPERTY(Transient, meta = (BindWidgetAnim))
+	TObjectPtr<UWidgetAnimation> MessageAnimation;
+#pragma endregion
 };

@@ -1,34 +1,34 @@
 ﻿// No Copyright.
 
 #include "UI/UserWidget/AttributeMenu/TextValueRowWidget.h"
+
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "Components/TextBlock.h"
 #include "Data/AuraAttributeInfoDataAsset.h"
 #include "UI/UserWidget/AttributeMenu/ValueWidget.h"
 #include "UI/WidgetController/AttributeMenuWidgetController.h"
 
-void UTextValueRowWidget::NativePreConstruct()
-{
-	Super::NativePreConstruct();
-}
-
+#pragma region Overrides
 void UTextValueRowWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	
-	AttributeMenuWidgetController = UAuraAbilitySystemLibrary::GetAttributeMenuWidgetController(this);
-	if (AttributeMenuWidgetController)
-	{
-		SetWidgetController(AttributeMenuWidgetController);
-	}
+	UAttributeMenuWidgetController* Controller = UAuraAbilitySystemLibrary::GetAttributeMenuWidgetController(this);
+	if (!Controller) return;
+	SetWidgetController(Controller);
 }
 
 void UTextValueRowWidget::WidgetControllerSet_Implementation()
 {
+	if (!WidgetController) return;
+	
+	AttributeMenuWidgetController = Cast<UAttributeMenuWidgetController>(WidgetController);
 	if (!AttributeMenuWidgetController) return;
 	AttributeMenuWidgetController->OnAttributeInfoChangeDelegate.AddUObject(this, &ThisClass::AttributeInfoChangeReceived);
 }
+#pragma endregion
 
+#pragma region Attribute Info
 void UTextValueRowWidget::AttributeInfoChangeReceived(const FAuraAttributeInfo& AttributeInfo) const
 {
 	if (!AttributeInfo.AttributeTag.MatchesTagExact(AttributeTag)) return;
@@ -47,3 +47,4 @@ void UTextValueRowWidget::SetAttributeNameAndValue(const FText& AttributeName, f
 		ValueWidget->SetAttributeValue(AttributeValue);
 	}
 }
+#pragma endregion

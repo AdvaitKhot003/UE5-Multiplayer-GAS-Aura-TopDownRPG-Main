@@ -1,8 +1,10 @@
 ﻿// No Copyright.
 
 #include "UI/UserWidget/Template/AuraSizeBoxWidget.h"
+
 #include "Components/SizeBox.h"
 
+#pragma region Overrides
 void UAuraSizeBoxWidget::NativePreConstruct()
 {
 	Super::NativePreConstruct();
@@ -12,3 +14,4 @@ void UAuraSizeBoxWidget::NativePreConstruct()
 	SizeBox_Root->SetWidthOverride(SizeBoxWidth);
 	SizeBox_Root->SetHeightOverride(SizeBoxHeight);
 }
+#pragma endregion

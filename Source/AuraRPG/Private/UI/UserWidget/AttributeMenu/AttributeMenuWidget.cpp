@@ -1,11 +1,13 @@
 ﻿// No Copyright.
 
 #include "UI/UserWidget/AttributeMenu/AttributeMenuWidget.h"
+
+#include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "Components/Image.h"
 #include "UI/UserWidget/Button/ButtonWidget.h"
-#include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "UI/WidgetController/AttributeMenuWidgetController.h"
 
+#pragma region Overrides
 void UAttributeMenuWidget::NativePreConstruct()
 {
 	Super::NativePreConstruct();
@@ -22,14 +24,12 @@ void UAttributeMenuWidget::NativeOnInitialized()
 	
 	if (CloseButtonWidget)
 	{
-		CloseButtonWidget->OnButtonClicked.AddUObject(this, &UAttributeMenuWidget::OnCloseButtonClicked);
+		CloseButtonWidget->OnButtonClicked.AddUObject(this, &ThisClass::OnCloseButtonClicked);
 	}
 	
-	AttributeMenuWidgetController = UAuraAbilitySystemLibrary::GetAttributeMenuWidgetController(this);
-	if (AttributeMenuWidgetController)
-	{
-		SetWidgetController(AttributeMenuWidgetController);
-	}
+	UAttributeMenuWidgetController* Controller = UAuraAbilitySystemLibrary::GetAttributeMenuWidgetController(this);
+	if (!Controller) return;
+	SetWidgetController(Controller);
 }
 
 void UAttributeMenuWidget::NativeDestruct()
@@ -38,13 +38,19 @@ void UAttributeMenuWidget::NativeDestruct()
 	Super::NativeDestruct();
 }
 
+void UAttributeMenuWidget::WidgetControllerSet_Implementation()
+{
+	if (!WidgetController) return;
+	
+	AttributeMenuWidgetController = Cast<UAttributeMenuWidgetController>(WidgetController);
+	if (!AttributeMenuWidgetController) return;
+	AttributeMenuWidgetController->BroadcastInitialValues();
+}
+#pragma endregion
+
+#pragma region Callbacks
 void UAttributeMenuWidget::OnCloseButtonClicked()
 {
 	RemoveFromParent();
 }
-
-void UAttributeMenuWidget::WidgetControllerSet_Implementation()
-{
-	if (!AttributeMenuWidgetController) return;
-	AttributeMenuWidgetController->BroadcastInitialValues();
-}
+#pragma endregion
