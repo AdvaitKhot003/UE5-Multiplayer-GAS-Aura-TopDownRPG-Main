@@ -7,7 +7,6 @@
 #include "Curves/CurveFloat.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MotionWarpingComponent.h"
-#include "TimerManager.h"
 
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "AuraRPG/AuraRPG.h"
@@ -15,7 +14,8 @@
 
 AAuraCharacterBase::AAuraCharacterBase()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	
 	GetCapsuleComponent()->InitCapsuleSize(34.f, 84.f);
 	GetCapsuleComponent()->SetGenerateOverlapEvents(false);
@@ -31,6 +31,12 @@ AAuraCharacterBase::AAuraCharacterBase()
 	WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	
 	MotionWarpingComponent = CreateDefaultSubobject<UMotionWarpingComponent>("MotionWarpingComp");
+}
+
+void AAuraCharacterBase::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	DissolveTimeline.TickTimeline(DeltaTime);
 }
 
 #pragma region Ability System Interface
@@ -173,47 +179,26 @@ void AAuraCharacterBase::StartDissolve()
 {
 	if (GetNetMode() == NM_DedicatedServer || !DissolveCurve) return;
 	
+	DissolveDynamicMaterials.Empty();
 	ApplyDissolveToMesh(GetMesh(), DissolveMaterialInstance);
 	ApplyDissolveToMesh(WeaponMesh, WeaponDissolveMaterialInstance);
 	
 	if (DissolveDynamicMaterials.IsEmpty()) return;
 	
-	float MinTime = 0.f;
-	DissolveCurve->GetTimeRange(MinTime, DissolveDuration);
-	DissolveElapsedTime = 0.f;
+	FOnTimelineFloat UpdateDelegate;
+	UpdateDelegate.BindUFunction(this, FName("HandleDissolveUpdate"));
 	
-	const float InitialDissolveValue = DissolveCurve->GetFloatValue(0.f);
-	for (UMaterialInstanceDynamic* DynamicMaterial : DissolveDynamicMaterials)
-	{
-		if (DynamicMaterial)
-		{
-			DynamicMaterial->SetScalarParameterValue(DissolveParameterName, InitialDissolveValue);
-		}
-	}
+	FOnTimelineEvent FinishedDelegate;
+	FinishedDelegate.BindUFunction(this, FName("HandleDissolveFinished"));
 	
-	GetWorldTimerManager().SetTimer(
-		DissolveTimerHandle, this, &ThisClass::UpdateDissolve, DissolveUpdateInterval, true);
-}
-
-void AAuraCharacterBase::UpdateDissolve()
-{
-	DissolveElapsedTime += DissolveUpdateInterval;
+	DissolveTimeline = FTimeline();
+	DissolveTimeline.AddInterpFloat(DissolveCurve, UpdateDelegate);
+	DissolveTimeline.SetTimelineFinishedFunc(FinishedDelegate);
+	DissolveTimeline.SetTimelineLengthMode(TL_LastKeyFrame);
+	DissolveTimeline.SetLooping(false);
 	
-	const float ClampedTime = FMath::Min(DissolveElapsedTime, DissolveDuration);
-	const float DissolveValue = DissolveCurve->GetFloatValue(ClampedTime);
-	
-	for (UMaterialInstanceDynamic* DynamicMaterial : DissolveDynamicMaterials)
-	{
-		if (DynamicMaterial)
-		{
-			DynamicMaterial->SetScalarParameterValue(DissolveParameterName, DissolveValue);
-		}
-	}
-	
-	if (DissolveElapsedTime >= DissolveDuration)
-	{
-		GetWorldTimerManager().ClearTimer(DissolveTimerHandle);
-	}
+	SetActorTickEnabled(true);
+	DissolveTimeline.PlayFromStart();
 }
 
 void AAuraCharacterBase::ApplyDissolveToMesh(USkeletalMeshComponent* TargetMesh, UMaterialInstance* DissolveMI)
@@ -227,5 +212,19 @@ void AAuraCharacterBase::ApplyDissolveToMesh(USkeletalMeshComponent* TargetMesh,
 		TargetMesh->SetMaterial(Index, DynamicMaterial);
 		DissolveDynamicMaterials.Add(DynamicMaterial);
 	}
+}
+
+void AAuraCharacterBase::HandleDissolveUpdate(float DissolveValue)
+{
+	for (UMaterialInstanceDynamic* DynamicMaterial : DissolveDynamicMaterials)
+	{
+		if (!DynamicMaterial) continue;
+		DynamicMaterial->SetScalarParameterValue(DissolveParameterName, DissolveValue);
+	}
+}
+
+void AAuraCharacterBase::HandleDissolveFinished()
+{
+	SetActorTickEnabled(false);
 }
 #pragma endregion

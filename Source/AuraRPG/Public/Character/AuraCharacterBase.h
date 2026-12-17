@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "Components/TimelineComponent.h"
 #include "GameplayTagContainer.h"
 #include "GameFramework/Character.h"
 #include "Interface/CombatInterface.h"
@@ -25,6 +26,10 @@ class AURARPG_API AAuraCharacterBase : public ACharacter, public IAbilitySystemI
 	
 public:
 	AAuraCharacterBase();
+	
+#pragma region Overrides
+	virtual void Tick(float DeltaTime) override;
+#pragma endregion
 	
 #pragma region Ability System Interface
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
@@ -101,7 +106,8 @@ private:
 	
 #pragma region Dissolve
 	void StartDissolve();
-	void UpdateDissolve();
+	UFUNCTION() void HandleDissolveUpdate(float DissolveValue);
+	UFUNCTION() void HandleDissolveFinished();
 	void ApplyDissolveToMesh(USkeletalMeshComponent* TargetMesh, UMaterialInstance* DissolveMI);
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Dissolve")
@@ -119,9 +125,6 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> DissolveDynamicMaterials;
 	
-	FTimerHandle DissolveTimerHandle;
-	float DissolveElapsedTime = 0.f;
-	float DissolveDuration = 0.f;
-	static constexpr float DissolveUpdateInterval = 0.016f;
+	FTimeline DissolveTimeline;
 #pragma endregion
 };

@@ -14,8 +14,6 @@
 
 AAuraEnemyCharacter::AAuraEnemyCharacter()
 {
-	PrimaryActorTick.bCanEverTick = false;
-	
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	
 	AbilitySystemComponent = CreateDefaultSubobject<UAuraAbilitySystemComponent>("AuraAbilitySystemComp");
