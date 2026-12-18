@@ -10,7 +10,9 @@
 
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "AuraRPG/AuraRPG.h"
+#include "GameFramework/PlayerState.h"
 #include "GameplayTags/AuraGameplayTags.h"
+#include "Player/AuraPlayerController.h"
 
 AAuraCharacterBase::AAuraCharacterBase()
 {
@@ -33,11 +35,13 @@ AAuraCharacterBase::AAuraCharacterBase()
 	MotionWarpingComponent = CreateDefaultSubobject<UMotionWarpingComponent>("MotionWarpingComp");
 }
 
+#pragma region Overrides
 void AAuraCharacterBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	DissolveTimeline.TickTimeline(DeltaTime);
 }
+#pragma endregion
 
 #pragma region Ability System Interface
 UAbilitySystemComponent* AAuraCharacterBase::GetAbilitySystemComponent() const
@@ -116,15 +120,25 @@ void AAuraCharacterBase::HandleDamageTaken(
 	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
 	if (!ASC || bDead) return;
 	
+	if (DamageMagnitude > 0.f)
+	{
+		SendDamageNumber(InstigatorActor, DamageMagnitude);
+	}
+	
 	const FGameplayTagContainer TagContainer(AuraGameplayTags::Ability_HitReact);
 	ASC->TryActivateAbilitiesByTag(TagContainer);
 }
 
 void AAuraCharacterBase::HandleOutOfHealth(
-	AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec)
+	AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude)
 {
 	if (bDead) return;
 	bDead = true;
+	
+	if (DamageMagnitude > 0.f)
+	{
+		SendDamageNumber(InstigatorActor, DamageMagnitude);
+	}
 	
 	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
 	{
@@ -226,5 +240,51 @@ void AAuraCharacterBase::HandleDissolveUpdate(float DissolveValue)
 void AAuraCharacterBase::HandleDissolveFinished()
 {
 	SetActorTickEnabled(false);
+}
+#pragma endregion
+
+#pragma region Floating Damage Text
+namespace
+{
+	AAuraPlayerController* ResolvePlayerController(AActor* Actor)
+	{
+		if (!Actor) return nullptr;
+		
+		if (const APlayerState* PlayerState = Cast<APlayerState>(Actor))
+		{
+			return Cast<AAuraPlayerController>(PlayerState->GetPlayerController());
+		}
+		
+		if (const APawn* ControlledPawn = Cast<APawn>(Actor))
+		{
+			return Cast<AAuraPlayerController>(ControlledPawn->GetController());
+		}
+		
+		return nullptr;
+	}
+}
+
+void AAuraCharacterBase::SendDamageNumber(AActor* InstigatorActor, float DamageMagnitude) const
+{
+	if (DamageMagnitude <= 0.f) return;
+	
+	FVector SpawnLocation = GetActorLocation();
+	if (const UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		SpawnLocation.Z += Capsule->GetScaledCapsuleHalfHeight();
+	}
+	
+	AAuraPlayerController* AttackerPlayerController = ResolvePlayerController(InstigatorActor);
+	AAuraPlayerController* VictimPlayerController = Cast<AAuraPlayerController>(GetController());
+	
+	if (AttackerPlayerController)
+	{
+		AttackerPlayerController->ClientShowDamageNumber(DamageMagnitude, SpawnLocation);
+	}
+	
+	if (VictimPlayerController && VictimPlayerController != AttackerPlayerController)
+	{
+		VictimPlayerController->ClientShowDamageNumber(DamageMagnitude, SpawnLocation);
+	}
 }
 #pragma endregion

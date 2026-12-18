@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/UserWidget/Template/AuraSizeBoxWidget.h"
+#include "UI/UserWidget/AuraUserWidget.h"
 #include "MessageWidget.generated.h"
 
 class UImage;
@@ -19,6 +19,10 @@ class AURARPG_API UMessageWidget : public UAuraUserWidget
 public:
 #pragma region Message
 	void SetMessageIconAndText(UTexture2D* MessageIcon, const FText& MessageText) const;
+#pragma endregion
+	
+#pragma region Delegates
+	FSimpleMulticastDelegate OnMessageFinished;
 #pragma endregion
 	
 protected:

@@ -10,8 +10,8 @@
 DECLARE_MULTICAST_DELEGATE_FourParams(FOnDamageTakenSignature,
 	AActor* /*Instigator*/, AActor* /*Causer*/, const FGameplayEffectSpec& /*EffectSpec*/, float /*DamageMagnitude*/);
 
-DECLARE_MULTICAST_DELEGATE_ThreeParams(FOnOutOfHealthSignature,
-	AActor* /*Instigator*/, AActor* /*Causer*/, const FGameplayEffectSpec& /*EffectSpec*/);
+DECLARE_MULTICAST_DELEGATE_FourParams(FOnOutOfHealthSignature,
+	AActor* /*Instigator*/, AActor* /*Causer*/, const FGameplayEffectSpec& /*EffectSpec*/, float /*DamageMagnitude*/);
 
 #pragma region Type Aliases
 template <typename T>

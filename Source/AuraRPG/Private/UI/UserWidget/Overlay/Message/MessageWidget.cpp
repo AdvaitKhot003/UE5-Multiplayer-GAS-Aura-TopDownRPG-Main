@@ -2,6 +2,7 @@
 
 #include "UI/UserWidget/Overlay/Message/MessageWidget.h"
 
+#include "Animation/WidgetAnimation.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 
@@ -52,6 +53,11 @@ void UMessageWidget::NativeConstruct()
 #pragma region Callbacks
 void UMessageWidget::OnMessageAnimationFinished()
 {
+	if (OnMessageFinished.IsBound())
+	{
+		OnMessageFinished.Broadcast();
+		return;
+	}
 	RemoveFromParent();
 }
 #pragma endregion

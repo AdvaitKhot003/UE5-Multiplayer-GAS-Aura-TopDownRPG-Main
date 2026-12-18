@@ -58,7 +58,7 @@ protected:
 private:
 #pragma region Components
 	UPROPERTY(VisibleAnywhere, Category = "Aura|UserWidget")
-	TObjectPtr<UWidgetComponent> HealthBarWidget;
+	TObjectPtr<UWidgetComponent> HealthBarComponent;
 #pragma endregion
 	
 #pragma region Class Defaults

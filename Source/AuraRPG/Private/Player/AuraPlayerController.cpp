@@ -12,6 +12,7 @@
 #include "EnhancedInput/AuraEnhancedInputComponent.h"
 #include "GameplayTags/AuraGameplayTags.h"
 #include "Interface/EnemyInterface.h"
+#include "UI/WidgetComponent/DamageTextComponent.h"
 
 AAuraPlayerController::AAuraPlayerController()
 {
@@ -57,6 +58,16 @@ void AAuraPlayerController::BeginPlay()
 	InputModeData.SetHideCursorDuringCapture(false);
 	InputModeData.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	SetInputMode(InputModeData);
+}
+
+void AAuraPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (IsValid(DamageTextHost))
+	{
+		DamageTextHost->Destroy();
+		DamageTextHost = nullptr;
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void AAuraPlayerController::SetupInputComponent()
@@ -274,5 +285,33 @@ void AAuraPlayerController::AutoRun()
 	{
 		bAutoRunning = false;
 	}
+}
+#pragma endregion
+
+#pragma region Damage Floating Text
+void AAuraPlayerController::ClientShowDamageNumber_Implementation(
+	float DamageValue, FVector_NetQuantize Location)
+{
+	if (!DamageTextComponentClass || !GetWorld()) return;
+	
+	if (!IsValid(DamageTextHost))
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		DamageTextHost = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), SpawnParams);
+		if (!DamageTextHost) return;
+		
+		USceneComponent* Root = NewObject<USceneComponent>(DamageTextHost, TEXT("Root"));
+		DamageTextHost->SetRootComponent(Root);
+		Root->RegisterComponent();
+	}
+	
+	UDamageTextComponent* DamageTextComponent =
+		NewObject<UDamageTextComponent>(DamageTextHost, DamageTextComponentClass);
+	if (!DamageTextComponent) return;
+	
+	DamageTextComponent->SetWorldLocation(Location);
+	DamageTextComponent->RegisterComponent();
+	DamageTextComponent->SetDamageText(DamageValue);
 }
 #pragma endregion

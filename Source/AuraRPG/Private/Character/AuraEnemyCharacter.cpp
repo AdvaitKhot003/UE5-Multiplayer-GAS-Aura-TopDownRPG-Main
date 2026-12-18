@@ -2,6 +2,7 @@
 
 #include "Character/AuraEnemyCharacter.h"
 
+#include "Components/CapsuleComponent.h"
 #include "Components/WidgetComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -22,22 +23,33 @@ AAuraEnemyCharacter::AAuraEnemyCharacter()
 	
 	AttributeSet = CreateDefaultSubobject<UAuraAttributeSet>("AuraAttributeSet");
 	
-	HealthBarWidget = CreateDefaultSubobject<UWidgetComponent>("WidgetComp");
-	HealthBarWidget->SetupAttachment(GetRootComponent());
+	HealthBarComponent = CreateDefaultSubobject<UWidgetComponent>("WidgetComp");
+	HealthBarComponent->SetupAttachment(GetRootComponent());
 }
 
 void AAuraEnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
+	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->MaxWalkSpeed = BaseWalkSpeed;
+	}
 	
 	InitAbilityCharacterInfo();
 	
-	if (UProgressBarWidget* HealthBar = Cast<UProgressBarWidget>(HealthBarWidget->GetUserWidgetObject()))
+	if (HealthBarComponent)
 	{
-		OnAttributeValueChangeDelegate.AddUObject(HealthBar, &UProgressBarWidget::AttributeValueChangeReceived);
-		BroadcastInitialValues();
+		if (const UCapsuleComponent* Capsule = GetCapsuleComponent())
+		{
+			HealthBarComponent->SetRelativeLocation(FVector(0.f, 0.f, Capsule->GetUnscaledCapsuleHalfHeight()));
+		}
+		
+		if (UProgressBarWidget* HealthBar = Cast<UProgressBarWidget>(HealthBarComponent->GetUserWidgetObject()))
+		{
+			OnAttributeValueChangeDelegate.AddUObject(HealthBar, &UProgressBarWidget::AttributeValueChangeReceived);
+			BroadcastInitialValues();
+		}
 	}
 }
 
@@ -150,9 +162,9 @@ void AAuraEnemyCharacter::MulticastHandleDeath_Implementation()
 {
 	UnhighlightEnemy();
 	
-	if (HealthBarWidget)
+	if (HealthBarComponent)
 	{
-		HealthBarWidget->SetVisibility(false);
+		HealthBarComponent->SetVisibility(false);
 	}
 	
 	Super::MulticastHandleDeath_Implementation();
@@ -162,7 +174,12 @@ void AAuraEnemyCharacter::MulticastHandleDeath_Implementation()
 #pragma region GameplayEffect Callbacks
 void AAuraEnemyCharacter::EnemyHitReactTagCountChanged(const FGameplayTag CallbackTag, int32 NewCount)
 {
+	if (bDead) return;
 	bIsHitReacting = NewCount > 0;
-	GetCharacterMovement()->MaxWalkSpeed = bIsHitReacting ? 0.f : BaseWalkSpeed;
+	
+	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->MaxWalkSpeed = bIsHitReacting ? 0.f : BaseWalkSpeed;
+	}
 }
 #pragma endregion

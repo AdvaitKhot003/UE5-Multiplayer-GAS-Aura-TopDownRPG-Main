@@ -5,11 +5,13 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "GameplayTagContainer.h"
+#include "Engine/NetSerialization.h"
 #include "AuraPlayerController.generated.h"
 
 class IEnemyInterface;
 class UAuraAbilitySystemComponent;
 class UAuraInputDataAsset;
+class UDamageTextComponent;
 class USplineComponent;
 struct FInputActionValue;
 
@@ -23,6 +25,12 @@ public:
 	
 #pragma region Overrides
 	virtual void PlayerTick(float DeltaTime) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+#pragma endregion
+	
+#pragma region Damage Floating Text
+	UFUNCTION(Client, Unreliable)
+	void ClientShowDamageNumber(float DamageValue, FVector_NetQuantize Location);
 #pragma endregion
 	
 protected:
@@ -87,5 +95,13 @@ private:
 	void ClickToRun();
 	bool BuildAutoRunPath();
 	void AutoRun();
+#pragma endregion
+	
+#pragma region Damage Floating Text
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|UI")
+	TSubclassOf<UDamageTextComponent> DamageTextComponentClass;
+	
+	UPROPERTY(Transient)
+	TObjectPtr<AActor> DamageTextHost;
 #pragma endregion
 };

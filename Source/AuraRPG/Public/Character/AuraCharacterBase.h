@@ -13,6 +13,7 @@
 class UAbilitySystemComponent;
 class UAttributeSet;
 class UCurveFloat;
+class UDamageTextComponent;
 class UMaterialInstance;
 class UMaterialInstanceDynamic;
 class UMotionWarpingComponent;
@@ -67,7 +68,7 @@ protected:
 		AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude);
 	
 	virtual void HandleOutOfHealth(
-		AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec);
+		AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude);
 	
 	virtual void Die();
 	
@@ -126,5 +127,9 @@ private:
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> DissolveDynamicMaterials;
 	
 	FTimeline DissolveTimeline;
+#pragma endregion
+	
+#pragma region Damage FLoating Text
+	void SendDamageNumber(AActor* InstigatorActor, float DamageMagnitude) const;
 #pragma endregion
 };
