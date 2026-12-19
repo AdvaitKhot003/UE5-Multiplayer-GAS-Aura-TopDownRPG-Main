@@ -126,3 +126,26 @@ void UAuraAbilitySystemLibrary::GiveStartupAbilities(const UCharacterClassInfoDa
 	GrantAbilities(AbilitySystemComponent, ClassInfoDataAsset->SharedAbilities, Level);
 }
 #pragma endregion
+
+#pragma region Combat Defaults
+float UAuraAbilitySystemLibrary::GetArmorPenetrationCoefficient(const UObject* WorldContextObject, float Level)
+{
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(
+		UGameplayStatics::GetGameMode(WorldContextObject));
+	return AuraGameMode ? AuraGameMode->GetArmorPenetrationCoefficient().GetValueAtLevel(Level) : 0.f;
+}
+
+float UAuraAbilitySystemLibrary::GetEffectiveArmorCoefficient(const UObject* WorldContextObject, float Level)
+{
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(
+		UGameplayStatics::GetGameMode(WorldContextObject));
+	return AuraGameMode ? AuraGameMode->GetEffectiveArmorCoefficient().GetValueAtLevel(Level) : 0.f;
+}
+
+float UAuraAbilitySystemLibrary::GetCriticalHitResistanceCoefficient(const UObject* WorldContextObject, float Level)
+{
+	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(
+		UGameplayStatics::GetGameMode(WorldContextObject));
+	return AuraGameMode ? AuraGameMode->GetCriticalHitResistanceCoefficient().GetValueAtLevel(Level) : 0.f;
+}
+#pragma endregion

@@ -34,11 +34,12 @@ void UDamageTextComponent::SetDamageText(float DamageValue)
 		MessageWidget->OnMessageFinished.AddUObject(this, &ThisClass::HandleMessageFinished);
 	}
 	
-	const int32 RoundedDamage = FMath::RoundToInt(DamageValue);
 	FNumberFormattingOptions FormattingOptions;
 	FormattingOptions.SetUseGrouping(false);
+	FormattingOptions.SetMinimumFractionalDigits(0);
+	FormattingOptions.SetMaximumFractionalDigits(2);
 	
-	const FText DamageText = FText::AsNumber(RoundedDamage, &FormattingOptions);
+	const FText DamageText = FText::AsNumber(DamageValue, &FormattingOptions);
 	MessageWidget->SetMessageIconAndText(nullptr, DamageText);
 }
 #pragma endregion

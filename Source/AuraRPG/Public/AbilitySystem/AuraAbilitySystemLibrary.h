@@ -43,4 +43,18 @@ public:
 	static void GiveStartupAbilities(const UCharacterClassInfoDataAsset* ClassInfoDataAsset,
 		const FGameplayTag& CharacterClassTag, int32 Level, UAbilitySystemComponent* AbilitySystemComponent);
 #pragma endregion
+	
+#pragma region Combat Defaults
+	UFUNCTION(BlueprintPure, Category = "Aura|AbilitySystemLibrary|CombatDefaults",
+		meta = (WorldContext = "WorldContextObject"))
+	static float GetArmorPenetrationCoefficient(const UObject* WorldContextObject, float Level);
+	
+	UFUNCTION(BlueprintPure, Category = "Aura|AbilitySystemLibrary|CombatDefaults",
+		meta = (WorldContext = "WorldContextObject"))
+	static float GetEffectiveArmorCoefficient(const UObject* WorldContextObject, float Level);
+	
+	UFUNCTION(BlueprintPure, Category = "Aura|AbilitySystemLibrary|CombatDefaults",
+		meta = (WorldContext = "WorldContextObject"))
+	static float GetCriticalHitResistanceCoefficient(const UObject* WorldContextObject, float Level);
+#pragma endregion
 };
