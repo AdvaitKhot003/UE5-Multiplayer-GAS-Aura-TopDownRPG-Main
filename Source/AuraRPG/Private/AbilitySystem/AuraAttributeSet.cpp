@@ -100,8 +100,9 @@ void UAuraAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectMo
 			const float NewHealth = FMath::Clamp(OldHealth - LocalIncomingDamage, 0.f, GetMaxHealth());
 			SetHealth(NewHealth);
 			
-			AActor* Instigator = Data.EffectSpec.GetContext().GetOriginalInstigator();
-			AActor* Causer = Data.EffectSpec.GetContext().GetEffectCauser();
+			const FGameplayEffectContextHandle EffectContextHandle = Data.EffectSpec.GetContext();
+			AActor* Instigator = EffectContextHandle.GetOriginalInstigator();
+			AActor* Causer = EffectContextHandle.GetEffectCauser();
 			
 			if (OldHealth > 0.f && NewHealth <= 0.f)
 			{
