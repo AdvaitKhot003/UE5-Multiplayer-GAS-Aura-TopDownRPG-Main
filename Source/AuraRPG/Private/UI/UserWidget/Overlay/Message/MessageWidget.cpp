@@ -27,6 +27,27 @@ void UMessageWidget::SetMessageIconAndText(UTexture2D* MessageIcon, const FText&
 		Text_Message->SetText(MessageText);
 	}
 }
+
+void UMessageWidget::SetSubMessageText(const FText& SubMessageText) const
+{
+	if (!Text_SubMessage) return;
+	
+	if (SubMessageText.IsEmpty())
+	{
+		Text_SubMessage->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+	
+	Text_SubMessage->SetText(SubMessageText);
+	Text_SubMessage->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+}
+
+void UMessageWidget::SetMessageTextColor(const FLinearColor& TextColor) const
+{
+	const FSlateColor SlateColor(TextColor);
+	if (Text_Message) Text_Message->SetColorAndOpacity(SlateColor);
+	if (Text_SubMessage) Text_SubMessage->SetColorAndOpacity(SlateColor);
+}
 #pragma endregion
 
 #pragma region Overrides

@@ -57,4 +57,18 @@ public:
 		meta = (WorldContext = "WorldContextObject"))
 	static float GetCriticalHitResistanceCoefficient(const UObject* WorldContextObject, float Level);
 #pragma endregion
+	
+#pragma region Custom Gameplay Effect Context
+	UFUNCTION(BlueprintPure, Category = "Aura|AbilitySystemLibrary|GameplayEffects")
+	static bool GetIsBlockedHit(const FGameplayEffectContextHandle& EffectContextHandle);
+	
+	UFUNCTION(BlueprintPure, Category = "Aura|AbilitySystemLibrary|GameplayEffects")
+	static bool GetIsCriticalHit(const FGameplayEffectContextHandle& EffectContextHandle);
+	
+	UFUNCTION(BlueprintCallable, Category = "Aura|AbilitySystemLibrary|GameplayEffects")
+	static void SetIsBlockedHit(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, bool bInIsBlockedHit);
+	
+	UFUNCTION(BlueprintCallable, Category = "Aura|AbilitySystemLibrary|GameplayEffects")
+	static void SetIsCriticalHit(UPARAM(ref) FGameplayEffectContextHandle& EffectContextHandle, bool bInIsCriticalHit);
+#pragma endregion
 };

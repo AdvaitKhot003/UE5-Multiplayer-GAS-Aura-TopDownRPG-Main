@@ -10,6 +10,7 @@
 #include "Data/CharacterClassInfoDataAsset.h"
 #include "Game/AuraGameModeBase.h"
 #include "Player/AuraPlayerState.h"
+#include "Types/AuraAbilityTypes.h"
 #include "UI/HUD/AuraHUD.h"
 #include "UI/WidgetController/AuraWidgetController.h"
 
@@ -147,5 +148,45 @@ float UAuraAbilitySystemLibrary::GetCriticalHitResistanceCoefficient(const UObje
 	const AAuraGameModeBase* AuraGameMode = Cast<AAuraGameModeBase>(
 		UGameplayStatics::GetGameMode(WorldContextObject));
 	return AuraGameMode ? AuraGameMode->GetCriticalHitResistanceCoefficient().GetValueAtLevel(Level) : 0.f;
+}
+#pragma endregion
+
+#pragma region Custom Gameplay Effect Context
+bool UAuraAbilitySystemLibrary::GetIsBlockedHit(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+	if (const FGameplayEffectContext* BaseContext = EffectContextHandle.Get())
+	{
+		if (!BaseContext->GetScriptStruct()->IsChildOf(FAuraGameplayEffectContext::StaticStruct())) return false;
+		return static_cast<const FAuraGameplayEffectContext*>(BaseContext)->GetIsBlockedHit();
+	}
+	return false;
+}
+
+bool UAuraAbilitySystemLibrary::GetIsCriticalHit(const FGameplayEffectContextHandle& EffectContextHandle)
+{
+	if (const FGameplayEffectContext* BaseContext = EffectContextHandle.Get())
+	{
+		if (!BaseContext->GetScriptStruct()->IsChildOf(FAuraGameplayEffectContext::StaticStruct())) return false;
+		return static_cast<const FAuraGameplayEffectContext*>(BaseContext)->GetIsCriticalHit();
+	}
+	return false;
+}
+
+void UAuraAbilitySystemLibrary::SetIsBlockedHit(FGameplayEffectContextHandle& EffectContextHandle, bool bInIsBlockedHit)
+{
+	if (FGameplayEffectContext* BaseContext = EffectContextHandle.Get())
+	{
+		if (!BaseContext->GetScriptStruct()->IsChildOf(FAuraGameplayEffectContext::StaticStruct())) return;
+		static_cast<FAuraGameplayEffectContext*>(BaseContext)->SetIsBlockedHit(bInIsBlockedHit);
+	}
+}
+
+void UAuraAbilitySystemLibrary::SetIsCriticalHit(FGameplayEffectContextHandle& EffectContextHandle, bool bInIsCriticalHit)
+{
+	if (FGameplayEffectContext* BaseContext = EffectContextHandle.Get())
+	{
+		if (!BaseContext->GetScriptStruct()->IsChildOf(FAuraGameplayEffectContext::StaticStruct())) return;
+		static_cast<FAuraGameplayEffectContext*>(BaseContext)->SetIsCriticalHit(bInIsCriticalHit);
+	}
 }
 #pragma endregion

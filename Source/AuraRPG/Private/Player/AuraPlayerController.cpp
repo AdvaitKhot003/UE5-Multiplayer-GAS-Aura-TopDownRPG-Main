@@ -289,8 +289,7 @@ void AAuraPlayerController::AutoRun()
 #pragma endregion
 
 #pragma region Damage Floating Text
-void AAuraPlayerController::ClientShowDamageNumber_Implementation(
-	float DamageValue, FVector_NetQuantize Location)
+void AAuraPlayerController::ClientShowDamageNumber_Implementation(const FDamageTextData& DamageTextData)
 {
 	if (!DamageTextComponentClass || !GetWorld()) return;
 	
@@ -310,8 +309,8 @@ void AAuraPlayerController::ClientShowDamageNumber_Implementation(
 		NewObject<UDamageTextComponent>(DamageTextHost, DamageTextComponentClass);
 	if (!DamageTextComponent) return;
 	
-	DamageTextComponent->SetWorldLocation(Location);
+	DamageTextComponent->SetWorldLocation(DamageTextData.SpawnLocation);
 	DamageTextComponent->RegisterComponent();
-	DamageTextComponent->SetDamageText(DamageValue);
+	DamageTextComponent->SetDamageText(DamageTextData);
 }
 #pragma endregion

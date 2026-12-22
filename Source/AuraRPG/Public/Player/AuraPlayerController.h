@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "GameplayTagContainer.h"
-#include "Engine/NetSerialization.h"
+#include "Types/AuraAbilityTypes.h"
 #include "AuraPlayerController.generated.h"
 
 class IEnemyInterface;
@@ -30,7 +30,7 @@ public:
 	
 #pragma region Damage Floating Text
 	UFUNCTION(Client, Unreliable)
-	void ClientShowDamageNumber(float DamageValue, FVector_NetQuantize Location);
+	void ClientShowDamageNumber(const FDamageTextData& DamageTextData);
 #pragma endregion
 	
 protected:

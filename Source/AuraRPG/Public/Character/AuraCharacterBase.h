@@ -130,6 +130,6 @@ private:
 #pragma endregion
 	
 #pragma region Damage FLoating Text
-	void SendDamageNumber(AActor* InstigatorActor, float DamageMagnitude) const;
+	void SendDamageNumber(AActor* InstigatorActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude) const;
 #pragma endregion
 };

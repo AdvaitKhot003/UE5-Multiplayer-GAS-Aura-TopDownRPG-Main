@@ -70,6 +70,7 @@ void UExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecuti
 	const float TargetLevel = TargetCombatInterface ? static_cast<float>(TargetCombatInterface->GetCharacterLevel()) : 1.f;
 	
 	const FGameplayEffectSpec& Spec = ExecutionParams.GetOwningSpec();
+	FGameplayEffectContextHandle EffectContextHandle = Spec.GetContext();
 	const FGameplayTagContainer* SourceTags = Spec.CapturedSourceTags.GetAggregatedTags();
 	const FGameplayTagContainer* TargetTags = Spec.CapturedTargetTags.GetAggregatedTags();
 	
@@ -87,6 +88,7 @@ void UExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecuti
 	TargetBlockChance = FMath::Max<float>(TargetBlockChance, 0.f);
 	
 	const bool bBlocked = (TargetBlockChance > 0.f) && (FMath::FRandRange(0.f, 100.f) <= TargetBlockChance);
+	UAuraAbilitySystemLibrary::SetIsBlockedHit(EffectContextHandle, bBlocked);
 	Damage = bBlocked ? Damage * 0.5f : Damage;
 #pragma endregion
 	
@@ -138,6 +140,7 @@ void UExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecuti
 	
 	const bool bCriticalHit = EffectiveCriticalHitChance > 0.f &&
 		FMath::FRandRange(0.f, 100.f) <= EffectiveCriticalHitChance;
+	UAuraAbilitySystemLibrary::SetIsCriticalHit(EffectContextHandle, bCriticalHit);
 	
 	Damage = bCriticalHit ? (2.f * Damage + SourceCriticalHitDamage) : Damage;
 #pragma endregion

@@ -3,8 +3,29 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/NetSerialization.h"
 #include "GameplayEffectTypes.h"
 #include "AuraAbilityTypes.generated.h"
+
+#pragma region DamageTextData
+USTRUCT()
+struct FDamageTextData
+{
+	GENERATED_BODY()
+	
+	UPROPERTY()
+	float DamageMagnitude = 0.f;
+	
+	UPROPERTY()
+	FVector_NetQuantize SpawnLocation = FVector::ZeroVector;
+	
+	UPROPERTY()
+	bool bBlockedHit = false;
+	
+	UPROPERTY()
+	bool bCriticalHit = false;
+};
+#pragma endregion
 
 USTRUCT(BlueprintType)
 struct FAuraGameplayEffectContext : public FGameplayEffectContext

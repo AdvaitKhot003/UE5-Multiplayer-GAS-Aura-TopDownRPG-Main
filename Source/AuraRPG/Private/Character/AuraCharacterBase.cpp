@@ -8,11 +8,13 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MotionWarpingComponent.h"
 
+#include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "AuraRPG/AuraRPG.h"
 #include "GameFramework/PlayerState.h"
 #include "GameplayTags/AuraGameplayTags.h"
 #include "Player/AuraPlayerController.h"
+#include "Types/AuraAbilityTypes.h"
 
 AAuraCharacterBase::AAuraCharacterBase()
 {
@@ -122,7 +124,7 @@ void AAuraCharacterBase::HandleDamageTaken(
 	
 	if (DamageMagnitude > 0.f)
 	{
-		SendDamageNumber(InstigatorActor, DamageMagnitude);
+		SendDamageNumber(InstigatorActor, EffectSpec, DamageMagnitude);
 	}
 	
 	const FGameplayTagContainer TagContainer(AuraGameplayTags::Ability_HitReact);
@@ -137,7 +139,7 @@ void AAuraCharacterBase::HandleOutOfHealth(
 	
 	if (DamageMagnitude > 0.f)
 	{
-		SendDamageNumber(InstigatorActor, DamageMagnitude);
+		SendDamageNumber(InstigatorActor, EffectSpec, DamageMagnitude);
 	}
 	
 	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
@@ -264,9 +266,14 @@ namespace
 	}
 }
 
-void AAuraCharacterBase::SendDamageNumber(AActor* InstigatorActor, float DamageMagnitude) const
+void AAuraCharacterBase::SendDamageNumber(
+	AActor* InstigatorActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude) const
 {
 	if (DamageMagnitude <= 0.f) return;
+	
+	AAuraPlayerController* AttackerPlayerController = ResolvePlayerController(InstigatorActor);
+	AAuraPlayerController* VictimPlayerController = Cast<AAuraPlayerController>(GetController());
+	if (!AttackerPlayerController && !VictimPlayerController) return;
 	
 	FVector SpawnLocation = GetActorLocation();
 	if (const UCapsuleComponent* Capsule = GetCapsuleComponent())
@@ -274,17 +281,22 @@ void AAuraCharacterBase::SendDamageNumber(AActor* InstigatorActor, float DamageM
 		SpawnLocation.Z += Capsule->GetScaledCapsuleHalfHeight();
 	}
 	
-	AAuraPlayerController* AttackerPlayerController = ResolvePlayerController(InstigatorActor);
-	AAuraPlayerController* VictimPlayerController = Cast<AAuraPlayerController>(GetController());
+	const FGameplayEffectContextHandle& EffectContextHandle = EffectSpec.GetContext();
+	
+	FDamageTextData DamageTextData;
+	DamageTextData.DamageMagnitude = DamageMagnitude;
+	DamageTextData.SpawnLocation = SpawnLocation;
+	DamageTextData.bBlockedHit = UAuraAbilitySystemLibrary::GetIsBlockedHit(EffectContextHandle);
+	DamageTextData.bCriticalHit = UAuraAbilitySystemLibrary::GetIsCriticalHit(EffectContextHandle);
 	
 	if (AttackerPlayerController)
 	{
-		AttackerPlayerController->ClientShowDamageNumber(DamageMagnitude, SpawnLocation);
+		AttackerPlayerController->ClientShowDamageNumber(DamageTextData);
 	}
 	
 	if (VictimPlayerController && VictimPlayerController != AttackerPlayerController)
 	{
-		VictimPlayerController->ClientShowDamageNumber(DamageMagnitude, SpawnLocation);
+		VictimPlayerController->ClientShowDamageNumber(DamageTextData);
 	}
 }
 #pragma endregion

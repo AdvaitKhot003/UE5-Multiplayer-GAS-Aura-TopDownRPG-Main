@@ -19,6 +19,8 @@ class AURARPG_API UMessageWidget : public UAuraUserWidget
 public:
 #pragma region Message
 	void SetMessageIconAndText(UTexture2D* MessageIcon, const FText& MessageText) const;
+	void SetSubMessageText(const FText& SubMessageText) const;
+	void SetMessageTextColor(const FLinearColor& TextColor) const;
 #pragma endregion
 	
 #pragma region Delegates
@@ -38,11 +40,14 @@ private:
 #pragma endregion
 	
 #pragma region Bound Widgets
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UImage> Image_MessageIcon;
 	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Text_Message;
+	
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> Text_SubMessage;
 #pragma endregion
 	
 #pragma region Bound Animations
