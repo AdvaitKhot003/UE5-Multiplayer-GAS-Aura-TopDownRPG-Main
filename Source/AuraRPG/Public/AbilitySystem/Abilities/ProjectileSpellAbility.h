@@ -3,14 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "AuraGameplayAbility.h"
+#include "DamageGameplayAbility.h"
 #include "ProjectileSpellAbility.generated.h"
 
 class AProjectileActorBase;
-class UGameplayEffect;
 
 UCLASS()
-class AURARPG_API UProjectileSpellAbility : public UAuraGameplayAbility
+class AURARPG_API UProjectileSpellAbility : public UDamageGameplayAbility
 {
 	GENERATED_BODY()
 	
@@ -20,15 +19,5 @@ protected:
 	TSubclassOf<AProjectileActorBase> ProjectileActorClass;
 	
 	void SpawnProjectile(const FVector& ProjectileTargetLocation) const;
-#pragma endregion
-	
-#pragma region Damage
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Damage")
-	TSubclassOf<UGameplayEffect> DamageEffectClass;
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aura|Damage")
-	FScalableFloat Damage = 25.f;
-	
-	FGameplayEffectSpecHandle MakeDamageEffectSpecHandle(const UObject* SourceObject) const;
 #pragma endregion
 };

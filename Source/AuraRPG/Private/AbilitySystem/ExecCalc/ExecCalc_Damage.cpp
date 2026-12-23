@@ -78,8 +78,17 @@ void UExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecuti
 	EvaluationParameters.SourceTags = SourceTags;
 	EvaluationParameters.TargetTags = TargetTags;
 	
-	const FGameplayTag DamageTag = AuraGameplayTags::Damage_Fire;
-	float Damage = Spec.GetSetByCallerMagnitude(DamageTag, false, 0.f);
+	float Damage = 0.f;
+	const FGameplayTag DamageTypeTags[] =
+	{
+		AuraGameplayTags::Damage_Fire,
+		AuraGameplayTags::Damage_Lightning,
+	};
+	
+	for (const FGameplayTag& DamageTypeTag : DamageTypeTags)
+	{
+		Damage += Spec.GetSetByCallerMagnitude(DamageTypeTag, false, 0.f);
+	}
 	
 #pragma region Block Chance Calculations
 	float TargetBlockChance = 0.f;

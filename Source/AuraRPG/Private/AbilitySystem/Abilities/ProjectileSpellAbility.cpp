@@ -2,11 +2,7 @@
 
 #include "AbilitySystem/Abilities/ProjectileSpellAbility.h"
 
-#include "AbilitySystemBlueprintLibrary.h"
-#include "AbilitySystemComponent.h"
-
 #include "Actor/ProjectileActorBase.h"
-#include "GameplayTags/AuraGameplayTags.h"
 #include "Interface/CombatInterface.h"
 
 #pragma region Projectile
@@ -49,29 +45,5 @@ void UProjectileSpellAbility::SpawnProjectile(const FVector& ProjectileTargetLoc
 	}
 	
 	Projectile->FinishSpawning(SpawnTransform);
-}
-#pragma endregion
-
-#pragma region Damage
-FGameplayEffectSpecHandle UProjectileSpellAbility::MakeDamageEffectSpecHandle(const UObject* SourceObject) const
-{
-	if (!DamageEffectClass) return FGameplayEffectSpecHandle();
-	
-	const UAbilitySystemComponent* AbilitySystemComponent = GetAbilitySystemComponentFromActorInfo();
-	if (!AbilitySystemComponent) return FGameplayEffectSpecHandle();
-	
-	FGameplayEffectContextHandle EffectContextHandle = AbilitySystemComponent->MakeEffectContext();
-	EffectContextHandle.SetAbility(this);
-	EffectContextHandle.AddSourceObject(SourceObject);
-	
-	FGameplayEffectSpecHandle SpecHandle =
-		AbilitySystemComponent->MakeOutgoingSpec(DamageEffectClass, GetAbilityLevel(), EffectContextHandle);
-	if (!SpecHandle.IsValid()) return FGameplayEffectSpecHandle();
-	
-	const float ScaledDamage = Damage.GetValueAtLevel(GetAbilityLevel());
-	const FGameplayTag& DamageTag = AuraGameplayTags::Damage_Fire;
-	UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, DamageTag, ScaledDamage);
-	
-	return SpecHandle;
 }
 #pragma endregion
