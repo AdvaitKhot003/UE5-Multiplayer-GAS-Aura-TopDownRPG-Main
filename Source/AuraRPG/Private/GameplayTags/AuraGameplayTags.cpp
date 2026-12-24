@@ -4,6 +4,23 @@
 
 namespace AuraGameplayTags
 {
+#pragma region Tag Mappings
+	const TMap<FGameplayTag, FGameplayTag>& GetDamageTypesToResistances()
+	{
+		static const TMap<FGameplayTag, FGameplayTag> DamageTypesToResistances = []()
+		{
+			TMap<FGameplayTag, FGameplayTag> Map;
+			Map.Add(Damage_Fire, Attribute_Resistance_Fire);
+			Map.Add(Damage_Lightning, Attribute_Resistance_Lightning);
+			Map.Add(Damage_Arcane, Attribute_Resistance_Arcane);
+			Map.Add(Damage_Physical, Attribute_Resistance_Physical);
+			return Map;
+		}();
+		
+		return DamageTypesToResistances;
+	}
+#pragma endregion
+	
 #pragma region Native Input Tags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Move, "Input.Move",
 		"Binds directional movement input in PlayerController and cancels active auto-run");
@@ -89,6 +106,20 @@ namespace AuraGameplayTags
 		"Maps to MaxMana attribute; clamps Mana and scales HUD mana progress bar for player and enemies");
 #pragma endregion
 	
+#pragma region Resistance Attribute Tags
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Resistance_Fire, "Attribute.Resistance.Fire",
+		"Resistance attribute tag mapped from Damage.Fire to reduce incoming fire damage");
+	
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Resistance_Lightning, "Attribute.Resistance.Lightning",
+		"Resistance attribute tag mapped from Damage.Lightning to reduce incoming lightning damage");
+	
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Resistance_Arcane, "Attribute.Resistance.Arcane",
+		"Resistance attribute tag mapped from Damage.Arcane to reduce incoming arcane damage");
+	
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Resistance_Physical, "Attribute.Resistance.Physical",
+		"Resistance attribute tag mapped from Damage.Physical to reduce incoming physical damage");
+#pragma endregion
+	
 #pragma region Vital Attribute Tags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attribute_Vital_Health, "Attribute.Vital.Health",
 		"Maps to Health attribute; clamped between 0 and MaxHealth and triggers OutOfHealth at 0");
@@ -108,6 +139,12 @@ namespace AuraGameplayTags
 	
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Lightning, "Damage.Lightning",
 		"SetByCaller key on damage GameplayEffectSpecs to pass lightning damage magnitude");
+	
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Arcane, "Damage.Arcane",
+		"SetByCaller key on damage GameplayEffectSpecs to pass arcane damage magnitude");
+	
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Physical, "Damage.Physical",
+		"SetByCaller key on damage GameplayEffectSpecs to pass physical damage magnitude");
 #pragma endregion
 	
 #pragma region Ability Tags

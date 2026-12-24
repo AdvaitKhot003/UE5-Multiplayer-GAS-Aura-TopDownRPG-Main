@@ -6,6 +6,10 @@
 
 namespace AuraGameplayTags
 {
+#pragma region Tag Mappings
+	AURARPG_API const TMap<FGameplayTag, FGameplayTag>& GetDamageTypesToResistances();
+#pragma endregion
+	
 #pragma region Native Input Tags
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Move);
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_ShiftKey);
@@ -46,6 +50,13 @@ namespace AuraGameplayTags
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Secondary_MaxMana);
 #pragma endregion
 	
+#pragma region Resistance Attribute Tags
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Resistance_Fire);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Resistance_Lightning);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Resistance_Arcane);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Resistance_Physical);
+#pragma endregion
+	
 #pragma region Vital Attribute Tags
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Vital_Health);
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Attribute_Vital_Mana);
@@ -58,6 +69,8 @@ namespace AuraGameplayTags
 #pragma region Damage Tags
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Fire);
 	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Lightning);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Arcane);
+	AURARPG_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Physical);
 #pragma endregion
 	
 #pragma region Ability Tags

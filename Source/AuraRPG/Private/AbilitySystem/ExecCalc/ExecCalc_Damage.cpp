@@ -21,6 +21,11 @@ namespace
 		DECLARE_ATTRIBUTE_CAPTUREDEF(CriticalHitDamage);
 		DECLARE_ATTRIBUTE_CAPTUREDEF(CriticalHitResistance);
 		
+		DECLARE_ATTRIBUTE_CAPTUREDEF(FireResistance);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(LightningResistance);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(ArcaneResistance);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(PhysicalResistance);
+		
 		FAuraDamageStatics()
 		{
 			DEFINE_ATTRIBUTE_CAPTUREDEF(UAuraAttributeSet, Armor, Target, false);
@@ -29,6 +34,26 @@ namespace
 			DEFINE_ATTRIBUTE_CAPTUREDEF(UAuraAttributeSet, CriticalHitChance, Source, false);
 			DEFINE_ATTRIBUTE_CAPTUREDEF(UAuraAttributeSet, CriticalHitDamage, Source, false);
 			DEFINE_ATTRIBUTE_CAPTUREDEF(UAuraAttributeSet, CriticalHitResistance, Target, false);
+			
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UAuraAttributeSet, FireResistance, Target, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UAuraAttributeSet, LightningResistance, Target, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UAuraAttributeSet, ArcaneResistance, Target, false);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UAuraAttributeSet, PhysicalResistance, Target, false);
+		}
+		
+		const TMap<FGameplayTag, FGameplayEffectAttributeCaptureDefinition>& GetTagsToCaptureDefs() const
+		{
+			static const TMap<FGameplayTag, FGameplayEffectAttributeCaptureDefinition> TagsToCaptureDefs = [this]()
+			{
+				TMap<FGameplayTag, FGameplayEffectAttributeCaptureDefinition> Map;
+				Map.Add(AuraGameplayTags::Attribute_Resistance_Fire, FireResistanceDef);
+				Map.Add(AuraGameplayTags::Attribute_Resistance_Lightning, LightningResistanceDef);
+				Map.Add(AuraGameplayTags::Attribute_Resistance_Arcane, ArcaneResistanceDef);
+				Map.Add(AuraGameplayTags::Attribute_Resistance_Physical, PhysicalResistanceDef);
+				return Map;
+			}();
+			
+			return TagsToCaptureDefs;
 		}
 	};
 	
@@ -49,6 +74,11 @@ UExecCalc_Damage::UExecCalc_Damage()
 	RelevantAttributesToCapture.Add(DamageStatics().CriticalHitChanceDef);
 	RelevantAttributesToCapture.Add(DamageStatics().CriticalHitDamageDef);
 	RelevantAttributesToCapture.Add(DamageStatics().CriticalHitResistanceDef);
+	
+	RelevantAttributesToCapture.Add(DamageStatics().FireResistanceDef);
+	RelevantAttributesToCapture.Add(DamageStatics().LightningResistanceDef);
+	RelevantAttributesToCapture.Add(DamageStatics().ArcaneResistanceDef);
+	RelevantAttributesToCapture.Add(DamageStatics().PhysicalResistanceDef);
 }
 #pragma endregion
 
@@ -79,16 +109,35 @@ void UExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecuti
 	EvaluationParameters.TargetTags = TargetTags;
 	
 	float Damage = 0.f;
-	const FGameplayTag DamageTypeTags[] =
-	{
-		AuraGameplayTags::Damage_Fire,
-		AuraGameplayTags::Damage_Lightning,
-	};
 	
-	for (const FGameplayTag& DamageTypeTag : DamageTypeTags)
+#pragma region Damage Type Calculations
+	const auto& TagsToCaptureDefs = DamageStatics().GetTagsToCaptureDefs();
+	
+	for (const auto& Pair : AuraGameplayTags::GetDamageTypesToResistances())
 	{
-		Damage += Spec.GetSetByCallerMagnitude(DamageTypeTag, false, 0.f);
+		const FGameplayTag DamageTypeTag = Pair.Key;
+		const FGameplayTag ResistanceTag = Pair.Value;
+		
+		float DamageTypeValue = Spec.GetSetByCallerMagnitude(DamageTypeTag, false, 0.f);
+		if (DamageTypeValue <= 0.f) continue;
+		
+		const FGameplayEffectAttributeCaptureDefinition* CaptureDef = TagsToCaptureDefs.Find(ResistanceTag);
+		if (!ensureMsgf(CaptureDef, TEXT("TagsToCaptureDefs missing Resistance Tag: [%s]"), *ResistanceTag.ToString()))
+		{
+			Damage += DamageTypeValue;
+			continue;
+		}
+		
+		float Resistance = 0.f;
+		ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(*CaptureDef, EvaluationParameters, Resistance);
+		Resistance = FMath::Clamp(Resistance, 0.f, 100.f);
+		
+		DamageTypeValue *= (100.f - Resistance) / 100.f;
+		Damage += DamageTypeValue;
 	}
+#pragma endregion
+	
+	if (Damage <= 0.f) return;
 	
 #pragma region Block Chance Calculations
 	float TargetBlockChance = 0.f;

@@ -42,6 +42,9 @@ public:
 	TSubclassOf<UGameplayEffect> SecondaryAttributes;
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Shared Class Defaults")
+	TSubclassOf<UGameplayEffect> ResistanceAttributes;
+	
+	UPROPERTY(EditDefaultsOnly, Category = "Shared Class Defaults")
 	TSubclassOf<UGameplayEffect> VitalAttributes;
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Shared Class Defaults")

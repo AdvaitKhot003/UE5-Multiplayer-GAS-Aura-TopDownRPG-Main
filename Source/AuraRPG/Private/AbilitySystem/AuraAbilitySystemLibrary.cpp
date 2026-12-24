@@ -113,6 +113,7 @@ void UAuraAbilitySystemLibrary::InitializeDefaultAttributes(const UCharacterClas
 	
 	ApplyAttributeEffect(AbilitySystemComponent, CharacterClassInfo.PrimaryAttributes, Level, AvatarActor);
 	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->SecondaryAttributes, Level, AvatarActor);
+	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->ResistanceAttributes, Level, AvatarActor);
 	ApplyAttributeEffect(AbilitySystemComponent, ClassInfoDataAsset->VitalAttributes, Level, AvatarActor);
 }
 
