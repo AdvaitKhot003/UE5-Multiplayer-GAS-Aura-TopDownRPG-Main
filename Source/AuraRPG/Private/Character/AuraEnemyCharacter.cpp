@@ -5,6 +5,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/WidgetComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "TimerManager.h"
 
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
@@ -25,11 +26,14 @@ AAuraEnemyCharacter::AAuraEnemyCharacter()
 	
 	HealthBarComponent = CreateDefaultSubobject<UWidgetComponent>("WidgetComp");
 	HealthBarComponent->SetupAttachment(GetRootComponent());
+	HealthBarComponent->SetVisibility(false);
 }
 
+#pragma region Overrides
 void AAuraEnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	if (bDead) return;
 	
 	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
 	{
@@ -37,21 +41,9 @@ void AAuraEnemyCharacter::BeginPlay()
 	}
 	
 	InitAbilityCharacterInfo();
-	
-	if (HealthBarComponent)
-	{
-		if (const UCapsuleComponent* Capsule = GetCapsuleComponent())
-		{
-			HealthBarComponent->SetRelativeLocation(FVector(0.f, 0.f, Capsule->GetUnscaledCapsuleHalfHeight()));
-		}
-		
-		if (UProgressBarWidget* HealthBar = Cast<UProgressBarWidget>(HealthBarComponent->GetUserWidgetObject()))
-		{
-			OnAttributeValueChangeDelegate.AddUObject(HealthBar, &UProgressBarWidget::AttributeValueChangeReceived);
-			BroadcastInitialValues();
-		}
-	}
+	InitHealthBar();
 }
+#pragma endregion
 
 #pragma region Enemy Interface
 void AAuraEnemyCharacter::HighlightEnemy()
@@ -81,31 +73,10 @@ int32 AAuraEnemyCharacter::GetCharacterLevel() const
 #pragma endregion
 
 #pragma region Attribute Callbacks
-void AAuraEnemyCharacter::BroadcastInitialValues() const
-{
-	const UAuraAttributeSet* AuraAttributeSet = Cast<UAuraAttributeSet>(GetAttributeSet());
-	if (!AuraAttributeSet) return;
-	
-	for (const auto& Pair : AuraAttributeSet->TagsToAttributes)
-	{
-		OnAttributeValueChangeDelegate.Broadcast(Pair.Key, Pair.Value().GetNumericValue(AuraAttributeSet));
-	}
-}
-
 void AAuraEnemyCharacter::BindCallbackToDependencies()
 {
-	const UAuraAttributeSet* AuraAttributeSet = Cast<UAuraAttributeSet>(GetAttributeSet());
 	UAuraAbilitySystemComponent* AuraASC = Cast<UAuraAbilitySystemComponent>(GetAbilitySystemComponent());
-	
-	if (!AuraAttributeSet || !AuraASC) return;
-	
-	for (const auto& Pair : AuraAttributeSet->TagsToAttributes)
-	{
-		AuraASC->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddWeakLambda(
-			this, [this, AttributeTag = Pair.Key](const FOnAttributeChangeData& Data){
-				OnAttributeValueChangeDelegate.Broadcast(AttributeTag, Data.NewValue);
-		});
-	}
+	if (!AuraASC) return;
 	
 	AuraASC->RegisterGameplayTagEvent(
 		AuraGameplayTags::Effect_Ability_HitReact, EGameplayTagEventType::NewOrRemoved).AddUObject(
@@ -118,8 +89,10 @@ void AAuraEnemyCharacter::InitAbilityCharacterInfo()
 {
 	if (!AbilitySystemComponent) return;
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
+	
 	InitDefaultAttributes(AbilitySystemComponent);
 	GrantStartupAbilities(AbilitySystemComponent);
+	
 	BindAttributeSetCallbacks();
 	BindCallbackToDependencies();
 }
@@ -158,16 +131,12 @@ void AAuraEnemyCharacter::Die()
 	Super::Die();
 }
 
-void AAuraEnemyCharacter::MulticastHandleDeath_Implementation()
+void AAuraEnemyCharacter::HandleDeath()
 {
 	UnhighlightEnemy();
+	HideHealthBar();
 	
-	if (HealthBarComponent)
-	{
-		HealthBarComponent->SetVisibility(false);
-	}
-	
-	Super::MulticastHandleDeath_Implementation();
+	Super::HandleDeath();
 }
 #pragma endregion
 
@@ -180,6 +149,84 @@ void AAuraEnemyCharacter::EnemyHitReactTagCountChanged(const FGameplayTag Callba
 	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
 	{
 		MovementComponent->MaxWalkSpeed = bIsHitReacting ? 0.f : BaseWalkSpeed;
+	}
+}
+#pragma endregion
+
+#pragma region Health Bar
+void AAuraEnemyCharacter::InitHealthBar()
+{
+	if (!HealthBarComponent || GetNetMode() == NM_DedicatedServer || bDead) return;
+	
+	const UAuraAttributeSet* AuraAS = Cast<UAuraAttributeSet>(GetAttributeSet());
+	UAuraAbilitySystemComponent* AuraASC = Cast<UAuraAbilitySystemComponent>(GetAbilitySystemComponent());
+	if (!AuraAS || !AuraASC) return;
+	
+	if (const UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		HealthBarComponent->SetRelativeLocation(FVector(0.f, 0.f, Capsule->GetUnscaledCapsuleHalfHeight()));
+	}
+	
+	if (BindHealthBarAttributes(AuraAS, AuraASC))
+	{
+		ShowHealthBar();
+	}
+}
+
+bool AAuraEnemyCharacter::BindHealthBarAttributes(const UAuraAttributeSet* AuraAS, UAuraAbilitySystemComponent* AuraASC)
+{
+	if (!HealthBarComponent || !AuraAS || !AuraASC) return false;
+	
+	HealthBarComponent->InitWidget();
+	UProgressBarWidget* HealthBar = Cast<UProgressBarWidget>(HealthBarComponent->GetUserWidgetObject());
+	if (!HealthBar) return false;
+	
+	LastKnownHealth = AuraAS->GetHealth();
+	TWeakObjectPtr<UProgressBarWidget> WeakBar = HealthBar;
+	
+	for (const auto& Pair : AuraAS->TagsToAttributes)
+	{
+		const bool bIsHealth = Pair.Value() == UAuraAttributeSet::GetHealthAttribute();
+		HealthBar->AttributeValueChangeReceived(Pair.Key, Pair.Value().GetNumericValue(AuraAS));
+		
+		AuraASC->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddWeakLambda(
+			this, [this, WeakBar, Tag = Pair.Key, bIsHealth](const FOnAttributeChangeData& Data){
+				if (UProgressBarWidget* Bar = WeakBar.Get()) Bar->AttributeValueChangeReceived(Tag, Data.NewValue);
+				if (bIsHealth) HandleHealthChanged(Data.NewValue);
+		});
+	}
+	return true;
+}
+
+void AAuraEnemyCharacter::HandleHealthChanged(float NewHealth)
+{
+	const float PreviousHealth = LastKnownHealth;
+	LastKnownHealth = NewHealth;
+	
+	if (NewHealth >= PreviousHealth || NewHealth <= 0.f) return;
+	
+	ShowHealthBar();
+}
+
+void AAuraEnemyCharacter::ShowHealthBar()
+{
+	if (bDead || !HealthBarComponent) return;
+	
+	HealthBarComponent->SetVisibility(true);
+	GetWorldTimerManager().SetTimer(
+		HealthBarHideTimerHandle, this, &ThisClass::HideHealthBar, VisibilityDuration, false);
+}
+
+void AAuraEnemyCharacter::HideHealthBar()
+{
+	if (GetWorld())
+	{
+		GetWorldTimerManager().ClearTimer(HealthBarHideTimerHandle);
+	}
+	
+	if (HealthBarComponent)
+	{
+		HealthBarComponent->SetVisibility(false);
 	}
 }
 #pragma endregion

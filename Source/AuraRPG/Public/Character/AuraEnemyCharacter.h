@@ -8,9 +8,9 @@
 #include "Interface/EnemyInterface.h"
 #include "AuraEnemyCharacter.generated.h"
 
+class UAuraAbilitySystemComponent;
+class UAuraAttributeSet;
 class UWidgetComponent;
-
-DECLARE_MULTICAST_DELEGATE_TwoParams(FOnAttributeValueChangeDelegate, const FGameplayTag&, float);
 
 UCLASS()
 class AURARPG_API AAuraEnemyCharacter : public AAuraCharacterBase, public IEnemyInterface
@@ -20,7 +20,9 @@ class AURARPG_API AAuraEnemyCharacter : public AAuraCharacterBase, public IEnemy
 public:
 	AAuraEnemyCharacter();
 	
+#pragma region Overrides
 	virtual void BeginPlay() override;
+#pragma endregion
 	
 #pragma region Enemy Interface
 	virtual void HighlightEnemy() override;
@@ -32,16 +34,7 @@ public:
 #pragma endregion
 	
 #pragma region Attribute Callbacks
-	void BroadcastInitialValues() const;
 	void BindCallbackToDependencies();
-#pragma endregion
-	
-#pragma region Delegates
-	FOnAttributeValueChangeDelegate OnAttributeValueChangeDelegate;
-#pragma endregion
-	
-#pragma region Combat & Death
-	virtual void MulticastHandleDeath_Implementation() override;
 #pragma endregion
 	
 protected:
@@ -53,6 +46,7 @@ protected:
 	
 #pragma region Combat & Death
 	virtual void Die() override;
+	virtual void HandleDeath() override;
 #pragma endregion
 	
 private:
@@ -68,5 +62,20 @@ private:
 	
 #pragma region GameplayEffect Callbacks
 	void EnemyHitReactTagCountChanged(const FGameplayTag CallbackTag, int32 NewCount);
+#pragma endregion
+	
+#pragma region Health Bar
+	UPROPERTY(EditDefaultsOnly, Category = "Aura|UserWidget", meta = (ClampMin = "0.1"))
+	float VisibilityDuration = 3.0f;
+	
+	FTimerHandle HealthBarHideTimerHandle;
+	float LastKnownHealth = 0.f;
+	
+	void InitHealthBar();
+	bool BindHealthBarAttributes(const UAuraAttributeSet* AuraAS, UAuraAbilitySystemComponent* AuraASC);
+	void HandleHealthChanged(float NewHealth);
+	
+	void ShowHealthBar();
+	void HideHealthBar();
 #pragma endregion
 };

@@ -3,13 +3,17 @@
 #include "Character/AuraPlayerCharacter.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/WidgetComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 
 #include "AbilitySystem/AuraAbilitySystemComponent.h"
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
+#include "AbilitySystem/AuraAttributeSet.h"
 #include "Player/AuraPlayerState.h"
 #include "UI/HUD/AuraHUD.h"
+#include "UI/UserWidget/ProgressBar/ProgressBarWidget.h"
 
 AAuraPlayerCharacter::AAuraPlayerCharacter()
 {
@@ -38,6 +42,10 @@ AAuraPlayerCharacter::AAuraPlayerCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 	
+	HealthBarComponent = CreateDefaultSubobject<UWidgetComponent>("WidgetComp");
+	HealthBarComponent->SetupAttachment(GetRootComponent());
+	HealthBarComponent->SetVisibility(false);
+	
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->bUseControllerDesiredRotation = false;
 	GetCharacterMovement()->bSnapToPlaneAtStart = true;
@@ -47,11 +55,13 @@ AAuraPlayerCharacter::AAuraPlayerCharacter()
 	GetCharacterMovement()->GroundFriction = 10.f;
 }
 
+#pragma region Overrides
 void AAuraPlayerCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 	
 	InitAbilityCharacterInfo();
+	InitHealthBar();
 }
 
 void AAuraPlayerCharacter::OnRep_PlayerState()
@@ -59,7 +69,9 @@ void AAuraPlayerCharacter::OnRep_PlayerState()
 	Super::OnRep_PlayerState();
 	
 	InitAbilityCharacterInfo();
+	InitHealthBar();
 }
+#pragma endregion
 
 #pragma region Ability System Interface
 UAbilitySystemComponent* AAuraPlayerCharacter::GetAbilitySystemComponent() const
@@ -83,6 +95,18 @@ int32 AAuraPlayerCharacter::GetCharacterLevel() const
 }
 #pragma endregion
 
+#pragma region Combat & Death
+void AAuraPlayerCharacter::HandleDeath()
+{
+	if (HealthBarComponent)
+	{
+		HealthBarComponent->SetVisibility(false);
+	}
+	
+	Super::HandleDeath();
+}
+#pragma endregion
+
 #pragma region Ability System Initialization
 void AAuraPlayerCharacter::InitAbilityCharacterInfo()
 {
@@ -97,6 +121,7 @@ void AAuraPlayerCharacter::InitAbilityCharacterInfo()
 	AbilitySystemComponent->InitAbilityActorInfo(AuraPlayerState, this);
 	InitDefaultAttributes(AbilitySystemComponent);
 	GrantStartupAbilities(AbilitySystemComponent);
+	BindAttributeSetCallbacks();
 	
 	UAuraAbilitySystemComponent* AuraAbilitySystemComponent = Cast<UAuraAbilitySystemComponent>(AbilitySystemComponent);
 	if (!AuraAbilitySystemComponent) return;
@@ -135,5 +160,70 @@ void AAuraPlayerCharacter::GrantStartupAbilities(UAbilitySystemComponent* Abilit
 	
 	UAuraAbilitySystemLibrary::GiveStartupAbilities(
 		PlayerClassInfo, CharacterClassTag, GetCharacterLevel(), AbilitySystemComp);
+}
+#pragma endregion
+
+#pragma region Health Bar
+bool AAuraPlayerCharacter::ShouldShowHealthBar() const
+{
+	const bool bShowHealthBar =
+		GetNetMode() != NM_DedicatedServer && !bDead && !IsLocallyControlled() && GetLocalRole() != ROLE_AutonomousProxy;
+	
+	return bShowHealthBar;
+}
+
+void AAuraPlayerCharacter::InitHealthBar()
+{
+	if (!HealthBarComponent) return;
+	
+	if (!ShouldShowHealthBar())
+	{
+		HealthBarComponent->SetVisibility(false);
+		return;
+	}
+	
+	if (bHealthBarInitialized)
+	{
+		HealthBarComponent->SetVisibility(true);
+		return;
+	}
+	
+	const UAuraAttributeSet* AuraAS = Cast<UAuraAttributeSet>(GetAttributeSet());
+	UAuraAbilitySystemComponent* AuraASC = Cast<UAuraAbilitySystemComponent>(GetAbilitySystemComponent());
+	if (!AuraAS || !AuraASC) return;
+	
+	if (const UCapsuleComponent* Capsule = GetCapsuleComponent())
+	{
+		HealthBarComponent->SetRelativeLocation(FVector(0.f, 0.f, Capsule->GetUnscaledCapsuleHalfHeight()));
+	}
+	
+	if (BindHealthBarAttributes(AuraAS, AuraASC))
+	{
+		HealthBarComponent->SetVisibility(true);
+	}
+}
+
+bool AAuraPlayerCharacter::BindHealthBarAttributes(const UAuraAttributeSet* AuraAS, UAuraAbilitySystemComponent* AuraASC)
+{
+	if (!HealthBarComponent || !AuraAS || !AuraASC) return false;
+	
+	HealthBarComponent->InitWidget();
+	UProgressBarWidget* HealthBar = Cast<UProgressBarWidget>(HealthBarComponent->GetUserWidgetObject());
+	if (!HealthBar) return false;
+	
+	bHealthBarInitialized = true;
+	
+	TWeakObjectPtr<UProgressBarWidget> WeakBar = HealthBar;
+	
+	for (const auto& Pair : AuraAS->TagsToAttributes)
+	{
+		HealthBar->AttributeValueChangeReceived(Pair.Key, Pair.Value().GetNumericValue(AuraAS));
+		
+		AuraASC->GetGameplayAttributeValueChangeDelegate(Pair.Value()).AddWeakLambda(
+			this, [WeakBar, Tag = Pair.Key](const FOnAttributeChangeData& Data){
+				if (UProgressBarWidget* Bar = WeakBar.Get()) Bar->AttributeValueChangeReceived(Tag, Data.NewValue);
+		});
+	}
+	return true;
 }
 #pragma endregion

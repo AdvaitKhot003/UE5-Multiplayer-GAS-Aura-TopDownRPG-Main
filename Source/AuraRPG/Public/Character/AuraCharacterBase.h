@@ -13,7 +13,6 @@
 class UAbilitySystemComponent;
 class UAttributeSet;
 class UCurveFloat;
-class UDamageTextComponent;
 class UMaterialInstance;
 class UMaterialInstanceDynamic;
 class UMotionWarpingComponent;
@@ -29,7 +28,9 @@ public:
 	AAuraCharacterBase();
 	
 #pragma region Overrides
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 #pragma endregion
 	
 #pragma region Ability System Interface
@@ -71,14 +72,18 @@ protected:
 		AActor* InstigatorActor, AActor* CauserActor, const FGameplayEffectSpec& EffectSpec, float DamageMagnitude);
 	
 	virtual void Die();
+	virtual void HandleDeath();
 	
-	UFUNCTION(NetMulticast, Reliable)
-	virtual void MulticastHandleDeath();
+	UFUNCTION()
+	void OnRep_Dead();
+	
+	UPROPERTY(ReplicatedUsing = OnRep_Dead)
+	bool bDead = false;
 	
 	UPROPERTY(EditDefaultsOnly, Category = "Aura|Combat")
 	float LifeSpan = 5.f;
 	
-	bool bDead = false;
+	bool bDeathHandled = false;
 	bool bIsHitReacting = false;
 #pragma endregion
 	

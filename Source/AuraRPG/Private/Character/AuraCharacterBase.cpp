@@ -5,13 +5,15 @@
 #include "AbilitySystemComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Curves/CurveFloat.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerState.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "MotionWarpingComponent.h"
+#include "Net/UnrealNetwork.h"
 
 #include "AbilitySystem/AuraAbilitySystemLibrary.h"
 #include "AbilitySystem/AuraAttributeSet.h"
 #include "AuraRPG/AuraRPG.h"
-#include "GameFramework/PlayerState.h"
 #include "GameplayTags/AuraGameplayTags.h"
 #include "Player/AuraPlayerController.h"
 #include "Types/AuraAbilityTypes.h"
@@ -38,10 +40,25 @@ AAuraCharacterBase::AAuraCharacterBase()
 }
 
 #pragma region Overrides
+void AAuraCharacterBase::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	if (!bDead) return;
+	HandleDeath();
+}
+
 void AAuraCharacterBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	DissolveTimeline.TickTimeline(DeltaTime);
+}
+
+void AAuraCharacterBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	
+	DOREPLIFETIME(AAuraCharacterBase, bDead);
 }
 #pragma endregion
 
@@ -152,33 +169,50 @@ void AAuraCharacterBase::HandleOutOfHealth(
 
 void AAuraCharacterBase::Die()
 {
-	MulticastHandleDeath();
+	bDead = true;
+	HandleDeath();
+	ForceNetUpdate();
 }
 
-void AAuraCharacterBase::MulticastHandleDeath_Implementation()
+void AAuraCharacterBase::OnRep_Dead()
 {
-	bDead = true;
+	if (!bDead || !HasActorBegunPlay()) return;
+	HandleDeath();
+}
+
+void AAuraCharacterBase::HandleDeath()
+{
+	if (bDeathHandled) return;
+	bDeathHandled = true;
+	
+	if (UCharacterMovementComponent* MovementComponent = GetCharacterMovement())
+	{
+		MovementComponent->StopMovementImmediately();
+		MovementComponent->DisableMovement();
+	}
 	
 	if (WeaponMesh)
 	{
 		WeaponMesh->DetachFromComponent(FDetachmentTransformRules(EDetachmentRule::KeepWorld, true));
-		WeaponMesh->SetLinearDamping(1.5f);
-		WeaponMesh->SetAngularDamping(3.0f);
-		WeaponMesh->SetSimulatePhysics(true);
-		WeaponMesh->SetEnableGravity(true);
-		WeaponMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
 		WeaponMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
 		WeaponMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+		WeaponMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+		WeaponMesh->SetLinearDamping(1.5f);
+		WeaponMesh->SetAngularDamping(3.0f);
+		WeaponMesh->SetMaxDepenetrationVelocity(NAME_None, 100.f);
+		WeaponMesh->SetAllUseCCD(true);
+		WeaponMesh->SetEnableGravity(true);
+		WeaponMesh->SetSimulatePhysics(true);
 	}
 	
 	if (USkeletalMeshComponent* CharacterMesh = GetMesh())
 	{
-		CharacterMesh->SetSimulatePhysics(true);
-		CharacterMesh->SetEnableGravity(true);
 		CharacterMesh->SetGenerateOverlapEvents(false);
-		CharacterMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
 		CharacterMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
 		CharacterMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+		CharacterMesh->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+		CharacterMesh->SetEnableGravity(true);
+		CharacterMesh->SetSimulatePhysics(true);
 	}
 	
 	if (UCapsuleComponent* Capsule = GetCapsuleComponent())
@@ -271,9 +305,12 @@ void AAuraCharacterBase::SendDamageNumber(
 {
 	if (DamageMagnitude <= 0.f) return;
 	
-	AAuraPlayerController* AttackerPlayerController = ResolvePlayerController(InstigatorActor);
-	AAuraPlayerController* VictimPlayerController = Cast<AAuraPlayerController>(GetController());
-	if (!AttackerPlayerController && !VictimPlayerController) return;
+	AAuraPlayerController* TargetPlayerController = ResolvePlayerController(InstigatorActor);
+	if (!TargetPlayerController)
+	{
+		TargetPlayerController = Cast<AAuraPlayerController>(GetController());
+	}
+	if (!TargetPlayerController) return;
 	
 	FVector SpawnLocation = GetActorLocation();
 	if (const UCapsuleComponent* Capsule = GetCapsuleComponent())
@@ -289,14 +326,6 @@ void AAuraCharacterBase::SendDamageNumber(
 	DamageTextData.bBlockedHit = UAuraAbilitySystemLibrary::GetIsBlockedHit(EffectContextHandle);
 	DamageTextData.bCriticalHit = UAuraAbilitySystemLibrary::GetIsCriticalHit(EffectContextHandle);
 	
-	if (AttackerPlayerController)
-	{
-		AttackerPlayerController->ClientShowDamageNumber(DamageTextData);
-	}
-	
-	if (VictimPlayerController && VictimPlayerController != AttackerPlayerController)
-	{
-		VictimPlayerController->ClientShowDamageNumber(DamageTextData);
-	}
+	TargetPlayerController->ClientShowDamageNumber(DamageTextData);
 }
 #pragma endregion
